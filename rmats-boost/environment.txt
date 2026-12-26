@@ -1,0 +1,6 @@
+Benchmarks and checks (4 vCPU Intel Xeon 2.3 GHz, 15 GB RAM, Ubuntu 24.04):
+  gcc, g++, gfortran 13.3; cmake 3.28; GSL 2.7.1; LAPACK/BLAS 3.12 (reference); libdeflate 1.19; htslib 1.19; Python 3.13 with Cython 3.1.8, setuptools 78.1.1, numpy, pysam
+  Debian/Ubuntu packages: g++ gfortran cmake make git libgsl-dev liblapack-dev libblas-dev zlib1g-dev libdeflate-dev libhts-dev samtools
+Upstream's pinned set (Python 3.14, gcc 15, GSL 2.7, cmake 4.2) is in slurm/env.yml; the build, the truth set and the Slurm kit test also passed with it.
+Upstream tests for the paired and DARTS models additionally used R with PAIRADISE and DARTS; nothing in this package needs R.
+Seeds: development 11, 21; option matrix 901 to 911 and held-out benchmark 977 were not used while the prototype was written; series 31, 41, 42.

@@ -1,0 +1,3 @@
+work array filled with 0: 2673 of 39792 p-values differ, largest relative difference 2.6e-05
+work array filled with 1: 7506 of 39792 p-values differ, largest relative difference 6e-05
+work array filled with 1e5: 7624 of 39792 p-values differ, largest relative difference 1.1e-05

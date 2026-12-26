@@ -1,0 +1,61 @@
+PASS      both                                         
+PASS      baseline inte accepts complete prep          Ok.
+PASS      baseline split == baseline both              
+PASS      prototype split == baseline both             
+PASS      stat rerun                                   
+PASS      stat on unfiltered counts, with parts        
+PASS      fixed event set                              
+RESULT PASS
+PASS      indexed counting gives identical bytes       
+RESULT PASS
+PASS      1 vs 4 threads give identical bytes          
+PASS      corruption caught: one count +1                - JC.raw.input.SE.txt: 1 rows differ
+PASS      corruption caught: one coordinate +1           - fromGTF.SE.txt missing event "ENSG00000000293" chr18 + 412348 412424 411206 411753 413004 413120
+PASS      corruption caught: one PSI changed             - SE.MATS.JC.txt "ENSG00000000270" chr1 - 401402 401686 399623 399774 403164 403231 IncLevel1: 0.8,1.0,1.0 v
+PASS      corruption caught: one p-value x1.01           - SE.MATS.JC.txt ('"ENSG00000000281"', 'chr20', '+', '532856', '532915', '530722', '530788', '537143', '5378
+PASS      corruption caught: one row dropped             - SE.MATS.JCEC.txt missing event "ENSG00000000270" chr1 - 401402 401686 399623 399774 403164 403231
+PASS      corruption caught: one row duplicated          - SE.MATS.JCEC.txt multiplicity ('"ENSG00000000270"', 'chr1', '-', '401402', '401686', '399623', '399774', '
+PASS      corruption caught: two IDs swapped             - fromGTF.SE.txt "ENSG00000000293" chr18 + 413004 413120 412348 412424 415083 415838 ID: 5 vs 4
+PASS      corruption caught: file truncated mid row      - FAIL file does not end with a newline (partial?): c/SE.MATS.JC.txt
+PASS      corruption caught: groups swapped              - SE.MATS.JC.txt "ENSG00000000270" chr1 - 401402 401686 399623 399774 403164 403231 IncLevel1: 0.8,1.0,1.0 v
+PASS      corruption caught: file missing                - file only in ref: SE.MATS.JC.txt
+INPUT     BAM does not exist                           baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.007353305816650391
+   prototype says: ERROR: cannot open BAM nothere.bam
+INPUT     BAM truncated to half                        baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.005638599395751953
+   prototype says: ERROR: truncated BAM trunc.bam
+INPUT     BAM without its end marker                   baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.005358219146728516
+   prototype says: ERROR: BAM has no end-of-file marker (truncated?): noeof.bam
+INPUT     one prep file missing                        baseline=stops(1)    prototype=stops(1)   
+   baseline says: matrix2/d/paired/s0.bam not found in .rmats files
+   prototype says: ERROR: no evidence store for s5.bam
+INPUT     one prep file missing, --task inte           baseline=stops(1)    prototype=stops(1)   
+   baseline says: 	matrix2/d/paired/s0.bam
+   prototype says: ERROR: no evidence store for s5.bam
+INPUT     one prep file cut in half                    baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: TypeError: an integer is required
+   prototype says: ERROR: damaged or truncated payload: zpt/00fe0dcd4bae44b1.rmx
+INPUT     one prep file duplicated                     baseline=stops(1)    prototype=stops(1)   
+   baseline says: matrix2/d/paired/s0.bam found 2 times in .rmats files
+   prototype says: ERROR: two stores for s5.bam
+INPUT     post uses a different GTF than prep          baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.005924701690673828
+   prototype says: ERROR: zpt/4db8d9ef1a32df25.rmx was prepared with a different GTF
+INPUT     post uses a GTF with fewer transcripts       baseline=HANGS       prototype=stops(1)   
+   baseline says: loadsg: 0.000446319580078125
+   prototype says: ERROR: zpt/4db8d9ef1a32df25.rmx was prepared with a different GTF
+INPUT     post uses another --anchorLength than prep   baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.0068051815032958984
+   prototype says: ERROR: zpt/4db8d9ef1a32df25.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
+INPUT     post uses another --readLength than prep     baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.005234956741333008
+   prototype says: ERROR: zpt/4db8d9ef1a32df25.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
+INPUT     BAM replaced after prep                      baseline=SILENT(0)   prototype=stops(1)   
+   baseline says: ase: 0.004859209060668945
+   prototype says: ERROR: BAM changed since its evidence store was written: chg.bam
+INPUT     count table row cut short, --task stat       baseline=stops(1)    prototype=stops(1)   
+   baseline says: 
+   prototype says: ERROR: corrupted read count file
+workflows: PASS

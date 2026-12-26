@@ -1,0 +1,4 @@
+{"label": "cold_baseline", "rc": 0, "wall": 35.334, "user": 98.499, "sys": 1.047, "peak_rss_mb": 388.0, "peak_pss_mb": 372.7, "peak_scratch_mb": 99.49, "end_bytes_mb": 101.55, "rchar_mb": 1286.3, "wchar_mb": 111.5, "samples": 675}
+{"label": "cold_prototype", "rc": 0, "wall": 5.896, "user": 20.174, "sys": 0.352, "peak_rss_mb": 136.6, "peak_pss_mb": 129.5, "peak_scratch_mb": 12.14, "end_bytes_mb": 26.67, "rchar_mb": 1138.0, "wchar_mb": 26.7, "samples": 113}
+{"label": "cold_baseline", "rc": 0, "wall": 31.692, "user": 88.371, "sys": 0.903, "peak_rss_mb": 386.7, "peak_pss_mb": 373.0, "peak_scratch_mb": 101.55, "end_bytes_mb": 101.55, "rchar_mb": 1286.3, "wchar_mb": 111.5, "samples": 606}
+{"label": "cold_prototype", "rc": 0, "wall": 6.059, "user": 20.65, "sys": 0.377, "peak_rss_mb": 142.7, "peak_pss_mb": 140.8, "peak_scratch_mb": 19.22, "end_bytes_mb": 26.67, "rchar_mb": 1138.0, "wchar_mb": 19.2, "samples": 116}

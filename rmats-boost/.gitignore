@@ -1,0 +1,4 @@
+prototype/rmx
+*.o
+generator/gen_reads
+__pycache__/

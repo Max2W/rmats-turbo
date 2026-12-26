@@ -1,0 +1,6 @@
+floor base t4: 1.670 s for 2.76 GB inflated
+floor dp4 t4: 6.366 s for 11.13 GB inflated
+floor base t4: 1.399 s for 2.76 GB inflated
+floor dp4 t4: 5.555 s for 11.13 GB inflated
+floor base t4: 1.451 s for 2.76 GB inflated
+floor dp4 t4: 5.572 s for 11.13 GB inflated

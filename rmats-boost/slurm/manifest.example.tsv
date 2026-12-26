@@ -1,0 +1,5 @@
+sample	group	bam
+ctrl_1	1	/data/ctrl_1.bam
+ctrl_2	1	/data/ctrl_2.bam
+ko_1	2	/data/ko_1.bam
+ko_2	2	/data/ko_2.bam

@@ -1,0 +1,24 @@
+PASS paired | {'files': 36, 'files_identical': 26, 'p_text_diff': 369, 'events_JC': 437, 'events_JCEC': 448, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS single_2v4 | {'files': 36, 'files_identical': 26, 'p_text_diff': 499, 'events_JC': 571, 'events_JCEC': 591, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 4.73e-06 SE.MATS.JC.txt PValue 0.679971348934 vs 0.679968130489 
+PASS firststrand | {'files': 36, 'files_identical': 26, 'p_text_diff': 433, 'events_JC': 380, 'events_JCEC': 396, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS secondstrand | {'files': 36, 'files_identical': 26, 'p_text_diff': 533, 'events_JC': 636, 'events_JCEC': 658, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS wrong_strand | {'files': 36, 'files_identical': 36, 'events_JC': 0, 'events_JCEC': 0, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS clipping | {'files': 36, 'files_identical': 26, 'p_text_diff': 368, 'events_JC': 442, 'events_JCEC': 452, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS varlen | {'files': 36, 'files_identical': 26, 'p_text_diff': 522, 'events_JC': 480, 'events_JCEC': 509, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 1.36e-06 A5SS.MATS.JC.txt PValue 0.915687919609 vs 0.915686672756 
+PASS varlen_clip | {'files': 36, 'files_identical': 26, 'p_text_diff': 544, 'events_JC': 480, 'events_JCEC': 511, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS varlen_off | {'files': 36, 'files_identical': 26, 'p_text_diff': 459, 'events_JC': 411, 'events_JCEC': 432, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 2.98e-06 RI.MATS.JC.txt PValue 0.611397500707 vs 0.611395676624 
+PASS anchor8 | {'files': 36, 'files_identical': 26, 'p_text_diff': 346, 'events_JC': 404, 'events_JCEC': 417, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS anchor3_single | {'files': 36, 'files_identical': 26, 'p_text_diff': 483, 'events_JC': 563, 'events_JCEC': 585, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 4.94e-06 SE.MATS.JC.txt PValue 0.693646966821 vs 0.693643537307 
+PASS novelSS | {'files': 36, 'files_identical': 26, 'p_text_diff': 730, 'events_JC': 862, 'events_JCEC': 885, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS novelSS_limits | {'files': 36, 'files_identical': 26, 'p_text_diff': 721, 'events_JC': 850, 'events_JCEC': 873, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS novel_off | {'files': 36, 'files_identical': 26, 'p_text_diff': 617, 'events_JC': 687, 'events_JCEC': 710, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
+PASS individual | {'files': 41, 'files_identical': 31, 'p_text_diff': 369, 'events_JC': 437, 'events_JCEC': 448, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS statoff | {'files': 36, 'files_identical': 36, 'events_JC': 1144, 'events_JCEC': 1144, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS cstat05 | {'files': 36, 'files_identical': 26, 'p_text_diff': 239, 'events_JC': 437, 'events_JCEC': 448, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
+PASS dense | {'files': 36, 'files_identical': 26, 'p_text_diff': 1042, 'events_JC': 1055, 'events_JCEC': 1068, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 2.35e-06 SE.MATS.JC.txt PValue 0.769146157255 vs 0.769144348905 
+PASS one_group | {'files': 36, 'files_identical': 36, 'events_JC': 991, 'events_JCEC': 991, 'outcome_lines_equal': 34} largest p/FDR relative difference above p-abs: 0  
+PASS dense_novelSS | {'files': 41, 'files_identical': 31, 'p_text_diff': 1016, 'events_JC': 1127, 'events_JCEC': 1140, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 4.84e-06 A5SS.MATS.JC.txt PValue 0.965306478247 vs 0.965311148744 
+PASS short50_5v2 | {'files': 36, 'files_identical': 26, 'p_text_diff': 289, 'events_JC': 401, 'events_JCEC': 456, 'outcome_lines_equal': 78} largest p/FDR relative difference above p-abs: 0  
+PASS sparse_zero | {'files': 36, 'files_identical': 26, 'p_text_diff': 74, 'events_JC': 223, 'events_JCEC': 258, 'outcome_lines_equal': 56} largest p/FDR relative difference above p-abs: 0  
+PASS one_vs_one | {'files': 36, 'files_identical': 26, 'p_text_diff': 744, 'events_JC': 515, 'events_JCEC': 534, 'outcome_lines_equal': 23} largest p/FDR relative difference above p-abs: 3.99e-06 A5SS.MATS.JC.txt PValue 0.543192698979 vs 0.543190533821 
+PASS pairs_as_single | {'files': 36, 'files_identical': 26, 'p_text_diff': 370, 'events_JC': 444, 'events_JCEC': 455, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
