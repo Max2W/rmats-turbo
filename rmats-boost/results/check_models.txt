@@ -1,0 +1,14 @@
+PASS paired_model | {'files': 36, 'files_identical': 36, 'events_JC': 437, 'events_JCEC': 448}
+PASS darts | {'files': 36, 'files_identical': 36, 'events_JC': 437, 'events_JCEC': 448}
+PASS darts_cutoff | {'files': 36, 'files_identical': 36, 'events_JC': 437, 'events_JCEC': 448}
+PASS darts_no_replicates | {'files': 36, 'files_identical': 36, 'events_JC': 515, 'events_JCEC': 534}
+PASS paired_one_pair | {'files': 36, 'files_identical': 36, 'events_JC': 515, 'events_JCEC': 534}
+PASS imbalance_statoff | {'files': 41, 'files_identical': 41, 'events_JC': 281, 'events_JCEC': 281}
+PASS imbalance | {'files': 41, 'files_identical': 32, 'p_text_diff': 201, 'events_JC': 205, 'events_JCEC': 205}
+PASS imbalance_1_3 | {'files': 41, 'files_identical': 33, 'p_text_diff': 115, 'events_JC': 114, 'events_JCEC': 114}
+PASS parts | {'files': 41, 'files_identical': 41, 'events_JC': 1144, 'events_JCEC': 1144}
+PASS stat_imbalanceratio2individualcounts | {'files': 41, 'files_identical': 32, 'p_text_diff': 201, 'events_JC': 205, 'events_JCEC': 205}
+PASS stat_pairedstats | {'files': 41, 'files_identical': 41, 'events_JC': 437, 'events_JCEC': 448}
+PASS stat_dartsmodel | {'files': 41, 'files_identical': 41, 'events_JC': 437, 'events_JCEC': 448}
+PASS stat_statoffimbalanceratio15individualcounts | {'files': 41, 'files_identical': 41, 'events_JC': 196, 'events_JCEC': 196}
+models: PASS

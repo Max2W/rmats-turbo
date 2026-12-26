@@ -5,7 +5,7 @@
 #include <dirent.h>
 #include <libdeflate.h>
 #include <sys/stat.h>
-static const char* const STORE_MAGIC = "RMXSTORE\t2\n";
+static const char* const STORE_MAGIC = "RMXSTORE\t3\n";
 inline string prep_settings(const Options& o) {
     char x[200]; snprintf(x, 200, "len=%d,anchor=%d,paired=%d,lib=%d,varlen=%d,clip=%d,novelSS=%d,mil=%ld", o.read_length, o.anchor, o.paired, o.lib, o.varlen, o.clip, o.novelSS, o.novelSS ? o.mil : 0); return x;
 }
@@ -21,7 +21,7 @@ inline void save_store(const string& path, const Sample& S, const Annotation& A,
     if (!f || fwrite(h.data(), 1, h.size(), f) != h.size() || fclose(f)) die("cannot write " + path); if (rename(t.c_str(), path.c_str())) die("cannot rename " + t);
 }
 inline Sample load_store(const string& path, const Annotation& A, const Options& o) {
-    string d = slurp(path); size_t e = d.find("\n\n"), cl = d.rfind("manifest_crc\t", e); if (d.compare(0, strlen(STORE_MAGIC), STORE_MAGIC) || e == string::npos) die("not a version 2 evidence store: " + path);
+    string d = slurp(path); size_t e = d.find("\n\n"), cl = d.rfind("manifest_crc\t", e); if (d.compare(0, strlen(STORE_MAGIC), STORE_MAGIC) || e == string::npos) die("not a version 3 evidence store: " + path);
     if (cl == string::npos || strtoul(&d[cl + 13], 0, 10) != libdeflate_crc32(0, d.data(), cl)) die("damaged manifest: " + path);
     std::map<string, string> m; for (size_t p = 0; p < cl;) { size_t q = d.find('\n', p), t = d.find('\t', p); m[d.substr(p, t - p)] = d.substr(t + 1, q - t - 1); p = q + 1; }
     if (m["annotation"] != std::to_string(A.digest)) die(path + " was prepared with a different GTF");

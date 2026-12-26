@@ -1,6 +1,9 @@
 #pragma once
 #include "common.hpp"
 inline uint64_t fnv(const char* p, size_t n, uint64_t h = 1469598103934665603ull) { for (size_t i = 0; i < n; i++) { h ^= (unsigned char)p[i]; h *= 1099511628211ull; } return h; }
+inline uint64_t digest(const char* p, size_t n, uint64_t h) {   // 8 bytes at a time: the annotation is over 1 GB of text for human
+    h ^= n; for (; n >= 8; p += 8, n -= 8) { uint64_t w; memcpy(&w, p, 8); h = (h ^ w) * 0x9E3779B97F4A7C15ull; h ^= h >> 32; } uint64_t w = 0; memcpy(&w, p, n); h = (h ^ w) * 0x9E3779B97F4A7C15ull; return h ^ (h >> 29);
+}
 inline string slurp(const string& path) {
     FILE* f = fopen(path.c_str(), "rb"); if (!f) die("cannot open " + path);
     string s; char buf[1 << 16]; size_t n; while ((n = fread(buf, 1, sizeof buf, f)) > 0) s.append(buf, n);
@@ -9,10 +12,10 @@ inline string slurp(const string& path) {
 inline string with_chr(const string& c) { return c.compare(0, 3, "chr") == 0 ? c : "chr" + c; }
 
 inline Annotation read_gtf(const string& path) {
-    Annotation A; FILE* in = fopen(path.c_str(), "rb"); if (!in) die("cannot open " + path); char* line = nullptr; size_t cap = 0, lineno = 0; ssize_t len; A.digest = fnv("", 0);
+    Annotation A; FILE* in = fopen(path.c_str(), "rb"); if (!in) die("cannot open " + path); char* line = nullptr; size_t cap = 0, lineno = 0; ssize_t len; A.digest = 1;
     std::unordered_map<string, int> idx;   // same container, hash and insertion order as upstream: fixes event IDs
     while ((len = getline(&line, &cap, in)) >= 0) {
-        A.digest = fnv(line, len, A.digest); const char *a = line, *b = line + len; lineno++;
+        A.digest = digest(line, len, A.digest); const char *a = line, *b = line + len; lineno++;
         while (a < b && isspace((unsigned char)*a)) a++; while (b > a && isspace((unsigned char)b[-1])) b--;
         if (a == b) die("blank line " + std::to_string(lineno) + " in gtf " + path);
         if (*a == '#') continue;

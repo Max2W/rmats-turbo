@@ -1,0 +1,13 @@
+label=prep1.baseline rc=0 wall=170.905 user=168.539 sys=2.071 peak_rss_mb=675.3 peak_pss_mb=670.4 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=7832.8 wchar_mb=51.6 samples=3245
+label=prep1.prototype rc=0 wall=11.903 user=35.382 sys=1.662 peak_rss_mb=368.9 peak_pss_mb=360.2 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=7830.9 wchar_mb=6.9 samples=226
+label=prep2.baseline rc=0 wall=107.732 user=105.826 sys=1.718 peak_rss_mb=657.9 peak_pss_mb=652.9 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=5282.5 wchar_mb=44.7 samples=2050
+label=prep2.prototype rc=0 wall=8.231 user=22.004 sys=1.822 peak_rss_mb=334.9 peak_pss_mb=322.4 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=5280.6 wchar_mb=6.0 samples=156
+label=prep3.baseline rc=0 wall=156.048 user=153.115 sys=2.701 peak_rss_mb=652.7 peak_pss_mb=647.8 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=7219.9 wchar_mb=42.1 samples=2980
+label=prep3.prototype rc=0 wall=10.415 user=30.788 sys=1.365 peak_rss_mb=330.7 peak_pss_mb=319.8 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=7217.9 wchar_mb=5.7 samples=198
+label=prep4.baseline rc=0 wall=201.984 user=198.856 sys=2.858 peak_rss_mb=660.6 peak_pss_mb=655.6 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=9168.7 wchar_mb=45.1 samples=3852
+label=prep4.prototype rc=0 wall=12.603 user=38.549 sys=2.343 peak_rss_mb=348.5 peak_pss_mb=328.4 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=9166.7 wchar_mb=6.1 samples=239
+label=post.baseline rc=0 wall=35.973 user=79.229 sys=1.219 peak_rss_mb=909.7 peak_pss_mb=902.4 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=1524.9 wchar_mb=79.8 samples=677
+label=post.prototype rc=0 wall=5.111 user=14.619 sys=0.311 peak_rss_mb=226.3 peak_pss_mb=217.3 peak_scratch_mb=0.0 end_bytes_mb=0.0 rchar_mb=1233.2 wchar_mb=23.9 samples=98
+183461067	total
+24618270	total
+RESULT PASS

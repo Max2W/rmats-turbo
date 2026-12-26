@@ -1,0 +1,32 @@
+label=k562.baseline rc=0 wall=249.639 user=834.051 sys=12.305 peak_rss_mb=1169.3 peak_pss_mb=1162.0 peak_scratch_mb=249.88 end_bytes_mb=249.88 rchar_mb=19958.2 wchar_mb=260.6 samples=4461
+label=k562.prototype rc=0 wall=40.63 user=130.298 sys=5.956 peak_rss_mb=398.4 peak_pss_mb=393.9 peak_scratch_mb=39.92 end_bytes_mb=39.92 rchar_mb=19644.3 wchar_mb=39.9 samples=761
+{'files': 36, 'files_identical': 26, 'p_text_diff': 51250, 'events_JC': 61672, 'events_JCEC': 63035, 'outcome_lines_equal': 45}
+largest p/FDR relative difference above p-abs: 5.96e-06 A3SS.MATS.JC.txt PValue 0.53308619248 vs 0.533083014629
+RESULT PASS
+label=k562.baseline rc=0 wall=238.93 user=803.771 sys=11.444 peak_rss_mb=1166.3 peak_pss_mb=1159.6 peak_scratch_mb=249.88 end_bytes_mb=249.88 rchar_mb=19958.2 wchar_mb=260.6 samples=4312
+label=k562.prototype rc=0 wall=42.975 user=137.06 sys=6.567 peak_rss_mb=416.3 peak_pss_mb=402.4 peak_scratch_mb=18.78 end_bytes_mb=39.92 rchar_mb=19644.3 wchar_mb=39.9 samples=799
+{'files': 36, 'files_identical': 26, 'p_text_diff': 51250, 'events_JC': 61672, 'events_JCEC': 63035, 'outcome_lines_equal': 45}
+largest p/FDR relative difference above p-abs: 5.96e-06 A3SS.MATS.JC.txt PValue 0.53308619248 vs 0.533083014629
+RESULT PASS
+label=k562.baseline rc=0 wall=232.811 user=798.536 sys=11.005 peak_rss_mb=1166.8 peak_pss_mb=1160.0 peak_scratch_mb=249.88 end_bytes_mb=249.88 rchar_mb=19958.2 wchar_mb=260.6 samples=4208
+label=k562.prototype rc=0 wall=41.328 user=133.233 sys=6.051 peak_rss_mb=402.5 peak_pss_mb=391.5 peak_scratch_mb=39.92 end_bytes_mb=39.92 rchar_mb=19644.3 wchar_mb=39.9 samples=771
+{'files': 36, 'files_identical': 26, 'p_text_diff': 51250, 'events_JC': 61672, 'events_JCEC': 63035, 'outcome_lines_equal': 45}
+largest p/FDR relative difference above p-abs: 5.96e-06 A3SS.MATS.JC.txt PValue 0.53308619248 vs 0.533083014629
+RESULT PASS
+label=k562_varlen_unstranded_1thread.baseline rc=0 wall=239.312 user=808.001 sys=12.176 peak_rss_mb=1260.8 peak_pss_mb=1254.0 peak_scratch_mb=285.44 end_bytes_mb=285.44 rchar_mb=20019.7 wchar_mb=317.8 samples=4307
+label=k562_varlen_unstranded_1thread.prototype rc=0 wall=43.572 user=137.716 sys=6.005 peak_rss_mb=478.4 peak_pss_mb=476.8 peak_scratch_mb=30.08 end_bytes_mb=48.79 rchar_mb=19644.3 wchar_mb=48.8 samples=809
+{'files': 41, 'files_identical': 31, 'p_text_diff': 51363, 'events_JC': 60140, 'events_JCEC': 61598, 'outcome_lines_equal': 45}
+largest p/FDR relative difference above p-abs: 1.13e-05 SE.MATS.JC.txt PValue 0.90876700213 vs 0.908777240201
+RESULT PASS
+26.487 s for 79.69 GB inflated
+25.004 s for 79.69 GB inflated
+25.207 s for 79.69 GB inflated
+label=k562_t1.baseline rc=0 wall=652.799 user=642.297 sys=8.025 peak_rss_mb=1022.2 peak_pss_mb=1015.2 peak_scratch_mb=249.88 end_bytes_mb=249.88 rchar_mb=19934.5 wchar_mb=260.6 samples=12274
+label=k562_t1.prototype rc=0 wall=139.349 user=131.189 sys=6.612 peak_rss_mb=364.1 peak_pss_mb=352.2 peak_scratch_mb=35.6 end_bytes_mb=39.92 rchar_mb=19644.3 wchar_mb=39.9 samples=2652
+{'files': 36, 'files_identical': 26, 'p_text_diff': 51250, 'events_JC': 61672, 'events_JCEC': 63035, 'outcome_lines_equal': 45}
+largest p/FDR relative difference above p-abs: 5.96e-06 A3SS.MATS.JC.txt PValue 0.53308619248 vs 0.533083014629
+RESULT PASS
+total: 50.4365
+{'files': 36, 'files_identical': 29, 'p_text_diff': 118, 'events_JC': 61672, 'events_JCEC': 63035}
+largest p/FDR relative difference above p-abs: 5.78e-06 MXE.MATS.JCEC.txt PValue 0.982485243057 vs 0.982479568335
+RESULT PASS

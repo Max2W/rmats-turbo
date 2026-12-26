@@ -28,6 +28,7 @@ struct Options {
     vector<string> bams; size_t n1 = 0;
     string gtf, od, tmp, task = "both", fixed_events, count_mode = "matrix", solver = "scalar";
     bool paired = true, varlen = false, novelSS = false, clip = false, stat = true, individual = false, keep_store = false;
+    string model = "unpaired", star_index; double darts_cutoff = .05, imbalance = 0; int star_anchor = 1; vector<string> fastq;   // fastq: "r1" or "r1:r2" per sample, group 1 first
     int read_length = 0, anchor = 1, lib = 0, nthread = 1, tstat = 0; long mil = 50, mel = 500; double cutoff = 1e-4;
 };
 

@@ -4,5 +4,5 @@ upstream: Cython pipeline          3770   121953    30039
 upstream: statistics C              895    28557     8963
 upstream: table scripts             299     8594     2213
 upstream: total                    5689   189097    46785
-prototype / upstream: lines 16%, bytes 40%, tokens 66%
-prototype: all                      920    75842    31059
+prototype / upstream: lines 17%, bytes 46%, tokens 75%
+prototype: all                      991    86492    35015

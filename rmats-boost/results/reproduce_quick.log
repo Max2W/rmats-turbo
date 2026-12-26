@@ -1,13 +1,13 @@
-== baseline at 015c0305f87cdeec0edd56a99d5ab1689832fa40 (07:53:20)
-baseline build: 69 s
-== prototype (07:54:29)
-prototype build: 10 s
-== hand-derived truth set and evidence-key check (07:54:40)
+== baseline at 015c0305f87cdeec0edd56a99d5ab1689832fa40 (21:08:40)
+baseline build: 78 s
+== prototype (21:09:58)
+prototype build: 13 s
+== hand-derived truth set and evidence-key check (21:10:12)
 baseline  truth set: 24 expected rows, 0 problems: PASS
 prototype truth set: 24 expected rows, 0 problems: PASS
 corrupted output rejected: PASS
 locate cells: 20115000 lookups on 3000 random genes, 0 differ: PASS
-== option and data-shape matrix (07:54:43)
+== option and data-shape matrix (21:10:14)
 PASS paired | {'files': 36, 'files_identical': 26, 'p_text_diff': 369, 'events_JC': 437, 'events_JCEC': 448, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
 PASS single_2v4 | {'files': 36, 'files_identical': 26, 'p_text_diff': 499, 'events_JC': 571, 'events_JCEC': 591, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 4.73e-06 SE.MATS.JC.txt PValue 0.679971348934 vs 0.679968130489 
 PASS firststrand | {'files': 36, 'files_identical': 26, 'p_text_diff': 433, 'events_JC': 380, 'events_JCEC': 396, 'outcome_lines_equal': 45} largest p/FDR relative difference above p-abs: 0  
@@ -33,7 +33,7 @@ PASS sparse_zero | {'files': 36, 'files_identical': 26, 'p_text_diff': 74, 'even
 PASS one_vs_one | {'files': 36, 'files_identical': 26, 'p_text_diff': 744, 'events_JC': 515, 'events_JCEC': 534, 'outcome_lines_equal': 23} largest p/FDR relative difference above p-abs: 3.99e-06 A5SS.MATS.JC.txt PValue 0.543192698979 vs 0.543190533821 
 PASS pairs_as_single | {'files': 36, 'files_identical': 26, 'p_text_diff': 370, 'events_JC': 444, 'events_JCEC': 455, 'outcome_lines_equal': 67} largest p/FDR relative difference above p-abs: 0  
 matrix: 24 passed, 0 failed
-== split workflows, corrupted results, damaged inputs (07:55:06)
+== split workflows, corrupted results, damaged inputs (21:10:40)
 PASS      both                                         
 PASS      baseline inte accepts complete prep          Ok.
 PASS      baseline split == baseline both              
@@ -51,63 +51,67 @@ PASS      corruption caught: one PSI changed             - SE.MATS.JC.txt "ENSG0
 PASS      corruption caught: one p-value x1.01           - SE.MATS.JC.txt ('"ENSG00000000281"', 'chr20', '+', '532856', '532915', '530722', '530788', '537143', '5378
 PASS      corruption caught: one row dropped             - SE.MATS.JCEC.txt missing event "ENSG00000000270" chr1 - 401402 401686 399623 399774 403164 403231
 PASS      corruption caught: one row duplicated          - SE.MATS.JCEC.txt multiplicity ('"ENSG00000000270"', 'chr1', '-', '401402', '401686', '399623', '399774', '
-PASS      corruption caught: two IDs swapped             - fromGTF.SE.txt "ENSG00000000293" chr18 + 412348 412424 411206 411753 413004 413120 ID: 4 vs 5
+PASS      corruption caught: two IDs swapped             - fromGTF.SE.txt "ENSG00000000293" chr18 + 413004 413120 412348 412424 415083 415838 ID: 5 vs 4
 PASS      corruption caught: file truncated mid row      - FAIL file does not end with a newline (partial?): c/SE.MATS.JC.txt
 PASS      corruption caught: groups swapped              - SE.MATS.JC.txt "ENSG00000000270" chr1 - 401402 401686 399623 399774 403164 403231 IncLevel1: 0.8,1.0,1.0 v
 PASS      corruption caught: file missing                - file only in ref: SE.MATS.JC.txt
 INPUT     BAM does not exist                           baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.006550312042236328
+   baseline says: ase: 0.005072832107543945
    prototype says: ERROR: cannot open BAM nothere.bam
 INPUT     BAM truncated to half                        baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.005482673645019531
+   baseline says: ase: 0.004937887191772461
    prototype says: ERROR: truncated BAM trunc.bam
 INPUT     BAM without its end marker                   baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.004738330841064453
+   baseline says: ase: 0.004971504211425781
    prototype says: ERROR: BAM has no end-of-file marker (truncated?): noeof.bam
 INPUT     one prep file missing                        baseline=stops(1)    prototype=stops(1)   
-   baseline says: repro/matrix/d/paired/s0.bam not found in .rmats files
-   prototype says: ERROR: no evidence store for s4.bam
+   baseline says: s0.bam not found in .rmats files
+   prototype says: ERROR: no evidence store for s3.bam
 INPUT     one prep file missing, --task inte           baseline=stops(1)    prototype=stops(1)   
-   baseline says: 	repro/matrix/d/paired/s0.bam
-   prototype says: ERROR: no evidence store for s4.bam
+   baseline says: 	s0.bam
+   prototype says: ERROR: no evidence store for s3.bam
 INPUT     one prep file cut in half                    baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: TypeError: an integer is required
-   prototype says: ERROR: damaged or truncated payload: zpt/15a138e84dea891e.rmx
+   baseline says: TypeError: int() argument must be a string, a bytes-like object or a real number, not 'type'
+   prototype says: ERROR: damaged or truncated payload: zpt/157b92102fe37c7b.rmx
 INPUT     one prep file duplicated                     baseline=stops(1)    prototype=stops(1)   
-   baseline says: repro/matrix/d/paired/s0.bam found 2 times in .rmats files
-   prototype says: ERROR: two stores for s4.bam
+   baseline says: s0.bam found 2 times in .rmats files
+   prototype says: ERROR: two stores for s3.bam
 INPUT     post uses a different GTF than prep          baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.004327535629272461
-   prototype says: ERROR: zpt/6d6fae0f90b6c6c5.rmx was prepared with a different GTF
+   baseline says: ase: 0.0049591064453125
+   prototype says: ERROR: zpt/629089ea4436a4d9.rmx was prepared with a different GTF
 INPUT     post uses a GTF with fewer transcripts       baseline=HANGS       prototype=stops(1)   
-   baseline says: loadsg: 0.0004966259002685547
-   prototype says: ERROR: zpt/6d6fae0f90b6c6c5.rmx was prepared with a different GTF
+   baseline says: loadsg: 0.00032258033752441406
+   prototype says: ERROR: zpt/629089ea4436a4d9.rmx was prepared with a different GTF
 INPUT     post uses another --anchorLength than prep   baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.004863739013671875
-   prototype says: ERROR: zpt/6d6fae0f90b6c6c5.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
+   baseline says: ase: 0.00445103645324707
+   prototype says: ERROR: zpt/629089ea4436a4d9.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
 INPUT     post uses another --readLength than prep     baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.004469633102416992
-   prototype says: ERROR: zpt/6d6fae0f90b6c6c5.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
+   baseline says: ase: 0.004443645477294922
+   prototype says: ERROR: zpt/629089ea4436a4d9.rmx was prepared with other settings: len=101,anchor=1,paired=1,lib=0,varlen=0,clip=0,novelSS=0,mil=0 
 INPUT     BAM replaced after prep                      baseline=SILENT(0)   prototype=stops(1)   
-   baseline says: ase: 0.00435948371887207
+   baseline says: ase: 0.004433393478393555
    prototype says: ERROR: BAM changed since its evidence store was written: chg.bam
 INPUT     count table row cut short, --task stat       baseline=stops(1)    prototype=stops(1)   
    baseline says: 
    prototype says: ERROR: corrupted read count file
 workflows: PASS
-== small benchmark (07:55:47)
-repro/data/base/s3.bam 400000 alignments
-repro/data/base/s1.bam 400000 alignments
-repro/data/base/s0.bam 400000 alignments
-repro/data/base/s2.bam 400000 alignments
-repro/data/base/s4.bam 400000 alignments
-repro/data/base/s5.bam 400000 alignments
-base_t4 baseline 0 7.392 120.8 22.11
-base_t4 prototype 0 1.299 49.4 2.9
-base_t4 baseline 1 7.906 121.0 22.3
-base_t4 prototype 1 1.199 49.2 2.9
-base_t4 baseline 2 7.636 120.7 22.53
-base_t4 prototype 2 1.204 48.2 2.9
-base_t4        baseline  n=3 wall    7.64 [7.39-7.91] s  cpu   19.89 s  mem  106.9 MB  written    25.0 MB  speedup  1.00  mem x1.00
-base_t4        prototype n=3 wall    1.20 [1.20-1.30] s  cpu    4.25 s  mem   47.4 MB  written     5.5 MB  speedup  6.34  mem x0.44
+== chunked reader under stress (21:11:23)
+PASS 15 runs with 2 to 16 threads equal the 1-thread run
+damaged copies: 40 of 40 stopped with an error
+threads: PASS
+== small benchmark (21:11:26)
+s2.bam 400000 alignments
+s1.bam 400000 alignments
+s3.bam 400000 alignments
+s0.bam 400000 alignments
+s4.bam 400000 alignments
+s5.bam 400000 alignments
+base_t4 baseline 0 10.108 122.5 22.53
+base_t4 prototype 0 1.864 59.6 2.9
+base_t4 baseline 1 10.307 120.5 22.05
+base_t4 prototype 1 1.938 67.2 2.9
+base_t4 baseline 2 10.516 121.6 22.53
+base_t4 prototype 2 1.909 59.3 6.21
+base_t4        baseline  n=3 wall   10.31 [10.11-10.52] s  cpu   22.75 s  mem  105.9 MB  written    25.0 MB  speedup  1.00  mem x1.00
+base_t4        prototype n=3 wall    1.91 [1.86-1.94] s  cpu    5.03 s  mem   54.5 MB  written     6.2 MB  speedup  5.40  mem x0.51
 ALL CHECKS PASSED

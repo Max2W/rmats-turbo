@@ -20,6 +20,11 @@ inline void join(string& o, const int* v, size_t n) { char b[16]; for (size_t i 
 inline string raw_text(const Row& r, size_t n1, size_t n2) { string o = r.id + "\t"; join(o, r.i1, n1); o += '\t'; join(o, r.s1, n1); o += '\t'; join(o, r.i2, n2); o += '\t'; join(o, r.s2, n2); o += "\t" + std::to_string(r.li) + "\t" + std::to_string(r.ls); return o; }
 inline bool testable(const Row& r, size_t n1, size_t n2) { long a = 0, b = 0, c = 0, d = 0; for (size_t k = 0; k < n1; k++) { a += r.i1[k]; b += r.s1[k]; } for (size_t k = 0; k < n2; k++) { c += r.i2[k]; d += r.s2[k]; } return a + b > 0 && c + d > 0 && (a || c) && (b || d) && r.li && r.ls; }
 inline string levels(const int* i, const int* s, size_t n, int li, int ls, double& sum, int& cnt) { string o; sum = 0; cnt = 0; for (size_t k = 0; k < n; k++) { if (k) o += ','; if (i[k] + s[k] == 0) { o += "NA"; continue; } double v = round3((double)i[k] / li / ((double)i[k] / li + (double)s[k] / ls)); o += py_float(v); sum += v; cnt++; } return o; }
+// --imbalance-ratio: drop events whose two junctions into the same exon form have very different totals (a zero counts as imbalanced)
+inline bool imbalanced(const string& part, int c, double ratio) {
+    if (ratio == 0) return false; double v[6] = {0}; int k = 0; const char* p = part.c_str(); while (k < N_PART[c]) { char* e; v[k] += strtod(p, &e); if (*e == '\t') k++; else if (*e != ',') break; p = e + 1; }
+    auto off = [&](double a, double b) { double r = a == 0 || b == 0 ? 0 : a / b; return r > ratio || r < 1 / ratio; }; return off(v[0], v[1]) || (c == MXE && off(v[3], v[4]));
+}
 struct Tested { vector<string> p, fdr, il1, il2, diff; long total = 0, sig = 0, up = 0, down = 0; };
 struct Job { const vector<Row>* rows; vector<double> p; };
 // All tables of the run are tested in one parallel loop; rows with identical input are fitted once.
@@ -31,25 +36,27 @@ inline void run_tests(vector<Job>& jobs, size_t n1, size_t n2, const Options& o,
     for (size_t i = 0; i < uniq.size(); i++) { const Row& w = (*jobs[uniq[i].j].rows)[uniq[i].r]; p[i] = p_value(o, w.i1, w.s1, n1, w.i2, w.s2, n2, w.li, w.ls); }
     fits = uniq.size(); for (size_t j = 0; j < jobs.size(); j++) for (size_t s : slot[j]) jobs[j].p.push_back(p[s]);
 }
-inline Tested finish(const vector<Row>& rows, const vector<double>* pv, size_t n1, size_t n2) {
+typedef vector<pair<string, string>> TextStats;
+inline Tested finish(const vector<Row>& rows, const vector<double>* pv, const TextStats* ext, size_t n1, size_t n2) {
     Tested T; size_t n = rows.size(); T.total = n; vector<double> p(n), q(n);
     if (pv) {
         for (size_t i = 0; i < n; i++) { char b[40]; snprintf(b, 40, "%.12g", (*pv)[i]); T.p.push_back(b); p[i] = strtod(b, nullptr); }   // FDR is computed from the printed value
         vector<size_t> ord(n); for (size_t i = 0; i < n; i++) ord[i] = i; std::stable_sort(ord.begin(), ord.end(), [&](size_t a, size_t b) { return p[a] > p[b]; });
         double m = 0; for (size_t i = 0; i < n; i++) { double v = p[ord[i]] * (double)n / (double)(n - i); m = i && m < v ? m : v; q[ord[i]] = std::min(m, 1.0); }
         for (double x : q) T.fdr.push_back(py_float(x));
-    } else { T.p.assign(n, "NA"); T.fdr.assign(n, "NA"); }
+    } else if (ext) { for (size_t i = 0; i < n; i++) { T.p.push_back((*ext)[i].first); T.fdr.push_back((*ext)[i].second); char* e; q[i] = strtod(T.fdr[i].c_str(), &e); if (T.fdr[i] == "NA") q[i] = NAN; } }
+    else { T.p.assign(n, "NA"); T.fdr.assign(n, "NA"); }
     for (size_t i = 0; i < n; i++) { const Row& r = rows[i]; double a, b; int ca, cb; T.il1.push_back(levels(r.i1, r.s1, n1, r.li, r.ls, a, ca)); T.il2.push_back(levels(r.i2, r.s2, n2, r.li, r.ls, b, cb)); double d = 0; if (ca && cb) { d = round3(a / ca - b / cb); T.diff.push_back(py_float(d)); } else T.diff.push_back("NA");
-        if (pv && ca && cb && q[i] <= .05) { T.sig++; (d > 0 ? T.up : T.down)++; } }
+        if ((pv || ext) && ca && cb && q[i] <= .05) { T.sig++; (d > 0 ? T.up : T.down)++; } }
     return T;
 }
 // def[id] = fromGTF line; part[id] = individual count columns (or null)
 struct ClassTables { vector<Row> rows[2]; std::unordered_map<string, string> def, part; bool has_parts = false; };
-inline void write_results(vector<ClassTables>& C, size_t n1, size_t n2, const Options& o, bool stat, long& fits, double& t_fit) {
-    vector<Job> jobs; for (auto& c : C) for (auto& r : c.rows) jobs.push_back({&r, {}}); double t0 = now(); if (stat) run_tests(jobs, n1, n2, o, fits); t_fit = now() - t0; Tested T[N_CLASS][2];
+inline void write_results(vector<ClassTables>& C, size_t n1, size_t n2, const Options& o, bool stat, const vector<TextStats>* ext, long& fits, double& t_fit) {
+    vector<Job> jobs; for (auto& c : C) for (auto& r : c.rows) jobs.push_back({&r, {}}); double t0 = now(); if (stat && !ext) run_tests(jobs, n1, n2, o, fits); t_fit = now() - t0; Tested T[N_CLASS][2];
     #pragma omp parallel for schedule(dynamic, 1)
     for (int k = 0; k < 2 * N_CLASS; k++) {
-        int c = k / 2, j = k % 2; auto& R = C[c].rows[j]; Tested& t = T[c][j]; t = finish(R, stat ? &jobs[k].p : nullptr, n1, n2);
+        int c = k / 2, j = k % 2; auto& R = C[c].rows[j]; Tested& t = T[c][j]; t = finish(R, stat && !ext ? &jobs[k].p : nullptr, stat && ext ? &(*ext)[k] : nullptr, n1, n2);
         string s = BASE + COORDS[c] + "\t" + RAW + "\tPValue\tFDR\tIncLevel1\tIncLevel2\tIncLevelDifference"; if (C[c].has_parts) s += string("\t") + PARTS[c]; s += '\n';
         for (size_t i = 0; i < R.size(); i++) { auto d = C[c].def.find(R[i].id); if (d == C[c].def.end()) die("event " + R[i].id + " has counts but no definition"); s += d->second; for (const string& x : {raw_text(R[i], n1, n2), t.p[i], t.fdr[i], t.il1[i], t.il2[i], t.diff[i]}) { s += '\t'; s += x; } if (C[c].has_parts) { s += '\t'; s += C[c].part.at(R[i].id); } s += '\n'; }
         write_file(o.od + "/" + CLASS_NAME[c] + ".MATS." + (j ? "JCEC" : "JC") + ".txt", s);

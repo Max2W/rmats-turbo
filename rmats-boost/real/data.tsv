@@ -1,0 +1,10 @@
+set	group	accession	bytes	md5	experiment	description	url
+hepg2_ptbp1	1	ENCFF125RUG	6622279250	62d67be5ad6880a7a2165e21b0bc462f	ENCSR064DXG	HepG2, shRNA against PTBP1	https://encode-public.s3.amazonaws.com/2021/01/31/b5f0ace5-bb1d-4e32-b549-95295ea58f13/ENCFF125RUG.bam
+hepg2_ptbp1	1	ENCFF707AEZ	4071994337	149a06e183252c52a749d526e2c2b2a5	ENCSR064DXG	HepG2, shRNA against PTBP1	https://encode-public.s3.amazonaws.com/2021/01/31/cd4e879f-8678-4615-819b-dccbba7cdb35/ENCFF707AEZ.bam
+hepg2_ptbp1	2	ENCFF613CGT	6009329376	2f2f271acf166ff04ee3ffb3260fd962	ENCSR603TCV	HepG2, non-specific shRNA	https://encode-public.s3.amazonaws.com/2021/01/29/00fc0f11-49b0-4816-956a-89e754cd26a3/ENCFF613CGT.bam
+hepg2_ptbp1	2	ENCFF709LHN	7958124723	e1424b4806d38b008a857b87c74b8fe3	ENCSR603TCV	HepG2, non-specific shRNA	https://encode-public.s3.amazonaws.com/2021/01/29/5d4bf4ef-4282-413f-8712-5fd034c8fd1a/ENCFF709LHN.bam
+k562_hnrnpk	1	ENCFF850UNO	4854820153	1296f88df2ea0f8bdf24e611e7ba247e	ENCSR529JNJ	K562, shRNA against HNRNPK	https://encode-public.s3.amazonaws.com/2021/02/02/685bf357-204e-4f07-a419-72f058a501f4/ENCFF850UNO.bam
+k562_hnrnpk	1	ENCFF311FSB	4304745248	7bf0cc3f6be0c97c2d0ad9bfe5584943	ENCSR529JNJ	K562, shRNA against HNRNPK	https://encode-public.s3.amazonaws.com/2021/02/02/79b79598-0ae8-468f-a208-780de21b6c64/ENCFF311FSB.bam
+k562_hnrnpk	2	ENCFF487ZNA	4528157916	de757674490b07a067671aa047800fe4	ENCSR129RWD	K562, non-specific shRNA	https://encode-public.s3.amazonaws.com/2021/02/03/721d488c-a5e6-4da2-bc09-5773b8224c16/ENCFF487ZNA.bam
+k562_hnrnpk	2	ENCFF264WCX	4748002544	47245216f93ede18b3a793bf7821ec5a	ENCSR129RWD	K562, non-specific shRNA	https://encode-public.s3.amazonaws.com/2021/02/03/36c1fe15-bee5-4565-aaf9-c6d7a695d7d4/ENCFF264WCX.bam
+annotation	0	ENCFF159KBI	39424285	71226887dd98dfc1f816010aba66acee	ENCSR425FOI	GENCODE v29 annotation, GRCh38	https://encode-public.s3.amazonaws.com/2019/06/07/c57435b8-08c1-41ea-a223-e7b765aaa350/ENCFF159KBI.gtf.gz

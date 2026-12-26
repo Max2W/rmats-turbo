@@ -1,0 +1,8 @@
+paired, single, stranded, variable-length, novel and dense cases; x86 baseline against the ARM build under qemu
+PASS paired | {'files': 36, 'files_identical': 26, 'p_text_diff': 368, 'events_JC': 437, 'events_JCEC': 448} largest p/FDR relative difference above p-abs: 0  
+PASS single_2v4 | {'files': 36, 'files_identical': 26, 'p_text_diff': 496, 'events_JC': 571, 'events_JCEC': 591} largest p/FDR relative difference above p-abs: 4.73e-06 SE.MATS.JC.txt PValue 0.679971348934 vs 0.679968130489 
+PASS firststrand | {'files': 36, 'files_identical': 26, 'p_text_diff': 441, 'events_JC': 380, 'events_JCEC': 396} largest p/FDR relative difference above p-abs: 0  
+PASS varlen_clip | {'files': 36, 'files_identical': 26, 'p_text_diff': 544, 'events_JC': 480, 'events_JCEC': 511} largest p/FDR relative difference above p-abs: 0  
+PASS novelSS | {'files': 36, 'files_identical': 26, 'p_text_diff': 736, 'events_JC': 862, 'events_JCEC': 885} largest p/FDR relative difference above p-abs: 0  
+PASS individual | {'files': 41, 'files_identical': 31, 'p_text_diff': 368, 'events_JC': 437, 'events_JCEC': 448} largest p/FDR relative difference above p-abs: 0  
+PASS dense_novelSS | {'files': 41, 'files_identical': 31, 'p_text_diff': 1020, 'events_JC': 1127, 'events_JCEC': 1140} largest p/FDR relative difference above p-abs: 4.84e-06 A5SS.MATS.JC.txt PValue 0.965306478247 vs 0.965311148744 

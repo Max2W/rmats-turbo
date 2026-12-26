@@ -20,10 +20,10 @@ Your inputs are only read. Everything is written below one new directory (`RUN_R
 
 ## Resource estimates
 
-These are extrapolated from synthetic BAMs of 1 to 4 million read pairs on a 4-core 2.3 GHz cloud machine, so treat them as starting points.
-For six BAMs of 50 million pairs on 4 CPUs expect roughly 10 minutes per baseline run and 2 minutes per prototype run; real BAMs carry real sequences, qualities and tags,
-which inflate more slowly, so allow three times that. Memory was below 0.6 GB for the baseline and 0.3 GB for the prototype in every synthetic run; the
-script asks for at least 8 GB. Disk: the kit asks you to have about one fifth of the BAM size plus 5 GB free, which is far above what was seen.
+These were measured on a 4-core 2.3 GHz cloud machine, so treat them as starting points.
+On public human data (four BAMs, about 300 million alignments in total, 4 CPUs) a full run took about 4 minutes for the baseline and 40 seconds for the prototype.
+Memory was 1.2 GB against 0.4 GB, and 3.9 GB against 1.5 GB with `--novelSS --allow-clipping`; the script asks for at least 8 GB.
+Disk: the kit asks you to have about one fifth of the BAM size plus 5 GB free, which is far above what was seen.
 Override with `HOURS=` and `MEM_GB=` when you submit.
 
 ## Pass and fail
@@ -46,4 +46,4 @@ If the p-value line fails, look at `compare.private.txt`: the baseline's own p-v
 ## Supported by the prototype
 
 Unpaired model, all five event types, `--task both`, every library type, `--novelSS`, `--allow-clipping`, `--variable-read-length`, `--anchorLength`, `--individual-counts`, `--fixed-event-set`, `--cstat`.
-Not supported: FASTQ input through STAR, `--paired-stats`, `--darts-model`, `--imbalance-ratio`, `--tophatAnchor`. An unsupported option stops the prototype with an error.
+The prototype also has FASTQ input through STAR, `--paired-stats`, `--darts-model` and `--imbalance-ratio`, but this kit does not test them.

@@ -1,7 +1,7 @@
 #!/bin/bash
 # reproduce.sh WORK [quick|full] : one command, synthetic data only. Needs a new WORK directory, internet access (or
 # UPSTREAM=/path/to/clone) and the packages in environment.txt. quick (about 5 minutes on 4 cores): build, truth set, option
-# matrix, workflow and damage tests, small benchmark. full: also the benchmark suite of the report (about 1 hour, 12 GB of disk).
+# matrix, workflow, damage and thread tests, small benchmark. MODELS=1 adds the R-based options (15 minutes; needs PAIRADISE and Darts). full: also the benchmark suite of the report (about 1 hour, 12 GB of disk).
 set -euo pipefail
 W=$(realpath -m "$1"); mode=${2:-quick}; kit=$(cd "$(dirname "$0")" && pwd); PIN=015c0305f87cdeec0edd56a99d5ab1689832fa40
 [ ! -e "$W" ] || { echo "FAIL $W exists; give a new directory" >&2; exit 3; }; mkdir -p "$W/tmp"; export TMPDIR="$W/tmp"
@@ -14,6 +14,8 @@ echo "prototype build: $(( $(date +%s) - t0 )) s"; export RMX="$k/prototype/rmx"
 step "hand-derived truth set and evidence-key check"; "$k/verify/truth.sh" "$W/truth"
 step "option and data-shape matrix"; "$k/verify/matrix.sh" "$W/matrix"
 step "split workflows, corrupted results, damaged inputs"; "$k/verify/workflows.sh" "$W/matrix/d/paired" "$W/workflows"
+step "chunked reader under stress"; "$k/verify/threads.sh" "$W/matrix/d/paired" "$W/threads"
+if [ "${MODELS:-0}" = 1 ]; then step "paired, DARTS and imbalance options (slow)"; "$k/verify/models.sh" "$W/matrix/d/paired" "$W/models" "$W/matrix/d/n1"; fi
 mkdir -p "$W/data" "$W/suite"
 if [ "$mode" = full ]; then
   step "benchmark data"; "$k/bench/make_data.sh" "$W/data"; step "benchmark suite"; python3 "$k/bench/suite.py" "$W/data" "$W/suite" "$W/raw.jsonl" . 3

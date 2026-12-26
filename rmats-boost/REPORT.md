@@ -1,20 +1,23 @@
 # rMATS-turbo redesign: evidence and recommendation
 
-December 25, 2026. Tables replace the chart and diagram of the original document.
+December 26, 2026. Tables replace the chart and diagram of the original document.
 
 ## Recommendation
 
-**Build the single-process redesign (design B below), and start with its statistics stage. Drop 100x as a target for fresh runs.** On synthetic data the working prototype was 5.0 to 7.0 times faster than rMATS-turbo 4.4.0 from BAM files to final tables. It used 47% to 66% less memory and wrote no intermediate files.
+**Build the single-process redesign (design B below), and start with read processing. Drop 100x as a target for fresh runs.** On two public human data sets the working prototype was 6.2 and 5.8 times faster than rMATS-turbo 4.4.0 from BAM files to final tables. It used 69% and 66% less memory and wrote no intermediate files.
 
-- **Results are the same in substance.** Every event, ID, count, length, PSI value and row order matched in all tests. P-values and FDRs matched within 0.03%, and no event crossed FDR 0.01, 0.05 or 0.1.
-- **Part of the speed depends on that tolerance.** With the original optimiser kept inside the new design, the speedup is 2.4 times and p-values agree more closely.
-- **What limits it now is reading BAM files.** Decompression alone takes 1.5 s of the prototype’s 6.4 s, and its share grows with depth.
-- **The most useful next experiment** is the Slurm kit on your real BAM files. It is the test most likely to change this recommendation, because everything here is synthetic.
+**Updated December 26, 2026** with real data, the options that were missing, and a faster prototype. The order of work changed: on real data read processing takes 80% to 85% of the time, so it now comes before the statistics stage.
+
+- **Results are the same in substance.** Every event, ID, count, length, PSI value and row order matched in all tests, real and synthetic. P-values and FDRs matched within 0.04%, and no event crossed FDR 0.01, 0.05 or 0.1.
+- **Read processing can be replaced without touching any p-value.** From the measured stage times, that change alone would make the real sets about 3 to 3.5 times faster.
+- **The p-value question matters less than I first reported.** With the original optimiser kept inside the new design, the HepG2 set is still 4.4 times faster.
+- **What limits it now is decompressing BAM files.** That takes 25 to 29 s of the prototype’s 40 s, so no design that reads the BAM can be more than about 8 to 9 times faster than rMATS-turbo on these 4 cores.
+- **Starting from FASTQ, there is no visible gain.** Alignment with STAR took over 99% of the prototype’s time in that test.
 - **rMATS-turbo 4.4.0 needs care today.** It can finish normally with wrong counts when a BAM or prep file is damaged. See Problems found in the baseline.
 
 ## Designs compared
 
-Design B is the best trade. Design A is a safe first step on the way to it, and design C is worth adding only for growing cohorts.
+Design B is the best trade. Design A looked like a good first step on small synthetic data, but on real data it saves only about a tenth of the time. Design C is worth adding only for growing cohorts.
 
 - **A, conservative:** keep the current read processing and counting, and replace the ten rounds of statistics and table scripts with one program.
 - **B, substantial:** one program from BAM to tables, with compact evidence in memory and an optional checked store per sample.
@@ -22,52 +25,90 @@ Design B is the best trade. Design A is a safe first step on the way to it, and 
 
 | Target | A: new statistics stage | B: single process | C: cohort evidence store |
 | --- | --- | --- | --- |
-| 100x faster | 1.5x, measured | 5.0x to 7.0x, measured | 6.7x when adding a sample, like for like; 8.5x against a full rerun, measured |
-| 50 to 70% less complexity | Small reduction, estimated | About 34% less code by token count, with features still missing | Less reduction than B, estimated |
-| 70% less memory | 1% less, measured | 47% to 66% less, measured | 57% less in the merge step, measured |
-| 90% less intermediate disk | None, measured | 100% less, or 85% less with the store kept, measured | 85% less, measured |
-| Better scaling | Statistics stage only | All stages use all threads: 2.5x on 4 threads against 2.3x | As B, and prep runs once per sample |
+| 100x faster | About 1.1x on real data, calculated; 1.5x on synthetic, measured | 5.8x and 6.2x on real data; 5.5x to 7.9x on synthetic, measured | 7.0x for the merge step on real data, measured |
+| 50 to 70% less complexity | Small reduction, estimated | About 25% less code by token count, with all options included | Less reduction than B, estimated |
+| 70% less memory | 1% less, measured | 66% and 69% less on real data; 49% to 67% on synthetic, measured | 76% less in the merge step, measured |
+| 90% less intermediate disk | None, measured | 100% less, or 87% less with the store kept, measured | 87% less, measured |
+| Better scaling | Statistics stage only | All stages use all threads: 3.4x on 4 threads against 2.7x, real data | As B, and prep runs once per sample |
 | Simpler install | About the same | Two fewer build systems if finished; needs one small extra library | As B |
-| Same results | Yes, p-values within 0.03% | Yes, p-values within 0.03%; stops on damaged input | As B; store checks GTF, BAM and settings |
+| Same results | Yes, p-values within 0.04% | Yes, p-values within 0.04%; stops on damaged input | As B; store checks GTF, BAM and settings |
 | Effort, my estimate | 2 to 4 weeks | 3 to 5 months | 2 to 3 months after B |
 | Compatibility | Drop-in | Same options and tables; prep files differ | New store to manage |
-| Portability | Same as today | Linux tested; macOS and ARM untested | As B |
+| Portability | Same as today | Linux on x86 tested; Linux on ARM tested under emulation; macOS untested | As B |
 | Maintenance risk | Low | Medium: one C++ code base, new optimiser code to own | Medium to high: stored data needs version rules |
-| Confidence | High | High on synthetic data, medium on real data | Medium |
+| Confidence | High | High on results and speed on one machine; medium on other clusters | Medium |
 
-**Complexity did not meet the target.** With comments removed, rMATS-turbo’s own code is 5,689 lines and 46,785 tokens. The prototype has 16% of the lines but 66% of the tokens, because its lines are dense. It also lacks FASTQ input, the paired and DARTS models and `--imbalance-ratio`. Lines alone would overstate the gain. The structural gains are real: 1 program instead of 8, and no text files passed between stages.
+**Complexity did not meet the target.** With comments removed, rMATS-turbo’s own code is 5,689 lines and 46,785 tokens. The prototype has 17% of the lines but 75% of the tokens, because its lines are dense, so lines alone would overstate the gain. It now covers every rMATS-turbo option, and still uses STAR and rMATS-turbo’s own R scripts for alignment and for the paired and DARTS models. The structural gains are real: 1 program instead of 8, and no text files passed between stages in the default model.
+
+## Results on public human data
+
+Both sets come from ENCODE: two samples with a splicing factor knocked down against two controls, 2 x 100 reads, aligned to GRCh38, with the GENCODE v29 annotation. I tuned the prototype on HepG2 only. K562 was downloaded after that code was final, and it passed first time.
+
+| 4 threads, median of 3 runs | HepG2, PTBP1 knockdown | K562, HNRNPK knockdown |
+| --- | --- | --- |
+| Input | 4 BAMs, 24.7 GB, 298 million alignments | 4 BAMs, 18.4 GB, 304 million alignments |
+| rMATS-turbo 4.4.0 | 246.7 s (235 to 250) | 238.9 s (233 to 250) |
+| Prototype | 39.6 s (39 to 40) | 41.3 s (41 to 43) |
+| Speedup | 6.2x | 5.8x |
+| Peak memory | 1,171 MB against 363 MB | 1,160 MB against 394 MB |
+| Events tested, junction counts | 62,221 | 61,672 |
+| Largest p-value or FDR difference | 0.008% | 0.0006% |
+| Counts, events and PSI values | Identical | Identical |
+
+Other runs on the same data, one run each unless noted. Every table matched in each of them.
+
+| Run | rMATS-turbo | Prototype | Speedup |
+| --- | --- | --- | --- |
+| HepG2, novel splice sites, clipped reads, individual counts | 384.8 s, 3.9 GB | 75.9 s, 1.5 GB | 5.1x |
+| HepG2, prep of one BAM on 4 threads (range over 4 BAMs) | 108 to 202 s | 8 to 13 s | 13x to 16x |
+| HepG2, merge of the 4 separate preps | 36.0 s | 5.1 s | 7.0x |
+| HepG2, original optimiser kept | 246.7 s | 55.5 s | 4.4x |
+| K562, anchor length 8, variable read length | 239.3 s | 43.6 s | 5.5x |
+| K562, 1 thread | 652.8 s | 139.3 s | 4.7x |
+| FASTQ through STAR, 5.2 million reads, 4 chromosomes | 541.7 s | 542.4 s | 1.0x |
+
+- **The large prep gain** comes from rMATS-turbo using one thread per BAM, so extra threads sit idle when each sample is a separate job.
+- **The biology is as expected.** PTBP1 is known to suppress exon 10 of PTBP2. In the HepG2 set, both programs show a PTBP2 exon rising from about 7% to 97% inclusion after the knockdown.
+- **Real data showed a weakness that synthetic data hid.** Threads waited while the file was read. Overlapping the steps cut the HepG2 time from 56.5 s to 39.6 s and memory from 441 MB to 363 MB, with the same results.
 
 ## Measured speed, memory and disk
 
 | Workload (4 threads, median of 3) | rMATS-turbo 4.4.0 | Prototype | Speedup |
 | --- | --- | --- | --- |
-| Reference: 6 BAMs, 1M pairs each | 35.1 s | 6.4 s | 5.5x |
-| 0.25M pairs per BAM | 16.1 s | 2.9 s | 5.5x |
-| 4M pairs per BAM | 83.2 s | 14.4 s | 5.8x |
-| Few isoforms | 24.8 s | 4.3 s | 5.8x |
-| Many isoforms | 51.9 s | 9.4 s | 5.5x |
-| 2 BAMs | 14.4 s | 2.0 s | 7.0x |
-| 6 BAMs, replicate series | 31.2 s | 5.3 s | 5.9x |
-| 12 BAMs | 50.5 s | 9.6 s | 5.3x |
-| Held-out layout | 35.8 s | 6.8 s | 5.2x |
+| HepG2, public, 4 BAMs, 298M alignments | 246.7 s | 39.6 s | 6.2x |
+| K562, public, 4 BAMs, 304M alignments | 238.9 s | 41.3 s | 5.8x |
+| Synthetic reference case: 6 BAMs, 1M pairs each | 34.4 s | 5.5 s | 6.2x |
+| 6 BAMs, 0.25M pairs each | 15.5 s | 2.4 s | 6.4x |
+| 6 BAMs, 4M pairs each | 79.2 s | 12.1 s | 6.6x |
+| 6 BAMs, few isoforms | 26.1 s | 3.8 s | 6.9x |
+| 6 BAMs, many isoforms | 53.0 s | 8.8 s | 6.0x |
+| 2 BAMs, 1M pairs each | 14.0 s | 1.8 s | 7.9x |
+| 6 BAMs, replicate series | 32.5 s | 5.4 s | 6.1x |
+| 12 BAMs, 1M pairs each | 50.8 s | 8.8 s | 5.8x |
+| 8 BAMs, 2M single reads, held out | 35.6 s | 6.4 s | 5.5x |
 
-Synthetic data, 4 cores at 2.3 GHz, warm file cache. Seconds from BAM and GTF to final tables.
+4 cores at 2.3 GHz, warm file cache. Seconds from BAM and GTF to final tables. Sources: `results/real.jsonl` and `results/raw_v2.jsonl`.
 
-In the reference case the three runs spanned 34.1 to 35.6 s for rMATS-turbo and 6.3 to 6.6 s for the prototype. With an empty file cache the result was the same (two runs each: 31.7 and 35.3 s against 5.9 and 6.1 s). Memory, disk and time below come from the same runs.
+Seconds from BAM and GTF to final tables, 4 threads, median of 3 runs. The two groups use different scales.\
+rMATS-turbo 4.4.0 · Prototype, with speedup\
+Public human data\
+Synthetic data
 
-| Reference case, 6 BAMs, 95,125 events | rMATS-turbo | Prototype | Change |
+In the synthetic reference case the three runs spanned 29.5 to 36.1 s for rMATS-turbo and 5.3 to 6.1 s for the prototype. Memory, disk and time below come from the same runs.
+
+| Synthetic reference case, 6 BAMs, 95,125 events | rMATS-turbo | Prototype | Change |
 | --- | --- | --- | --- |
-| Peak memory, all processes | 372 MB | 128 MB | 66% less |
+| Peak memory, all processes | 372 MB | 136 MB | 63% less |
 | Total written to disk | 111.5 MB | 26.7 MB | 76% less |
 | Written beyond the final tables | 84.8 MB | 0 MB | none left |
 | Per-sample evidence, if kept for reuse | 53.6 MB | 8.0 MB | 85% less |
-| CPU time | 96.9 s | 21.9 s | 4.4x less |
-| 1 thread | 80.2 s | 16.0 s | 5.0x faster |
-| 4 threads | 35.1 s | 6.4 s | 5.5x faster |
+| CPU time | 95.8 s | 18.3 s | 5.2x less |
+| 1 thread | 79.2 s | 18.5 s | 4.3x faster |
+| 4 threads | 34.4 s | 5.5 s | 6.2x faster |
 
-Memory savings ranged from 47% (many isoforms) to 66%. Going from 1 to 4 threads sped rMATS-turbo up 2.3 times and the prototype 2.5 times.
+Memory savings on synthetic data ranged from 49% (many isoforms) to 67% (12 BAMs). Going from 1 to 4 threads sped rMATS-turbo up 2.3 times and the prototype 3.3 times.
 
-Reuse is reported separately, because rMATS-turbo can also reuse its prep files.
+Reuse is reported separately, because rMATS-turbo can also reuse its prep files. These figures and the paragraph on thread options below were measured on December 25 with the first version of the prototype.
 
 | Repeated work, same 6 BAMs | rMATS-turbo | Prototype |
 | --- | --- | --- |
@@ -82,21 +123,19 @@ Thread options act on different stages. For rMATS-turbo, 4 prep threads with 1 s
 
 ## Why 100 times is not reachable for fresh runs
 
-Every BAM must be decompressed once, and that alone takes more than 1% of rMATS-turbo’s run time.
+Every BAM must be decompressed once, and on real data that alone takes more than 10% of rMATS-turbo’s run time.
 
-| 6 BAMs, 4 threads | 1M pairs each | 4M pairs each |
+| Public human data, 4 BAMs, 4 threads | HepG2 | K562 |
 | --- | --- | --- |
-| rMATS-turbo, full run | 35.1 s | 83.2 s |
-| Time a 100x design could spend | 0.35 s | 0.83 s |
-| Decompression only, fastest library tested | 1.45 s | 5.57 s |
-| Best possible speedup for any design that reads the BAM | 24x | 15x |
-| Prototype | 5.5x | 5.8x |
+| rMATS-turbo, full run | 246.7 s | 238.9 s |
+| Time a 100x design could spend | 2.5 s | 2.4 s |
+| Decompression only, fastest library tested | 29.2 s | 25.2 s |
+| Best possible speedup for any design that reads the BAM | 8.4x | 9.5x |
+| Prototype | 6.2x | 5.8x |
 
-The ceiling falls as depth grows. Each extra million read pairs costs rMATS-turbo 2.06 s, the prototype 0.37 s and decompression 0.23 s. So for deep data the ceiling is about 9x on the same cores, and the prototype is within 1.6x of it.
+The prototype is within 1.4 to 1.6 times of that ceiling, so more tuning on the same cores can add little. The synthetic files gave a ceiling of 15x to 24x, which was too hopeful, because real reads take longer to decompress.
 
-Fixing one stage is not enough. With statistics made free, the reference case could be at most 2.0x faster. With read processing made free, at most 1.5x.
-
-**Extrapolated, not measured:** six BAMs of 50 million pairs would take about 11 minutes with rMATS-turbo and 2 minutes with the prototype on this 4-core machine.
+The two data types point to different stages. On HepG2, making statistics free would gain at most 1.1x, while making read processing free would gain up to about 6x. In the synthetic reference case the limits were 2.0x and 1.5x.
 
 **What 100x would need:** not reading the BAM again. With stored evidence, adding one sample to a large cohort could be over 100 times cheaper than rerunning everything. That gain comes from reuse, and rMATS-turbo’s prep files already provide much of it, so it is not a redesign speedup.
 
@@ -115,7 +154,9 @@ Fixing one stage is not enough. With statistics made free, the reference case co
 
 Line numbers are in `rMATS_pipeline/rmatspipeline/rmatspipeline.pyx` at 015c0305 unless noted.
 
-Stages 2 and 6 take 85% of the time in the reference case. With 4 times the reads, stage 2 alone takes 59%. Its cost is spread over string-keyed lookups, BAM record decoding, decompression and memory allocation, so no single fix removes it.
+The prototype column is from its first version (December 25).
+
+The times in this table are from the synthetic reference case, where stages 2 and 6 take 85% of the time. On the real sets stage 2 alone takes 80% to 85%, because there are far more reads per event. Its cost is spread over string-keyed lookups, BAM record decoding, decompression and memory allocation, so no single fix removes it.
 
 **Behaviour that must be kept:** event definitions, inclusion rules and effective lengths, one count per read per event, anchor and library rules, novel junctions, the likelihood and its stopping rule, column formats, and independent prep jobs with a later merge.
 
@@ -129,16 +170,20 @@ The prototype reproduced every table of the baseline except late digits of p-val
 
 | Check | Result |
 | --- | --- |
+| Two public human data sets, 602 million alignments, 4 sets of options | Same tables in every run |
 | rMATS-turbo’s own tests, on this build | 39 of 39 pass, including the paired and DARTS models |
 | Hand-derived truth set: 5 event types, both strands, zero coverage, reads that must be ignored | Both programs match all 24 expected rows |
 | 24 combinations of options and data shapes, on seeds not used in development | All pass |
-| Every benchmark dataset, including one held-out layout | All pass |
+| Paired model, DARTS model and imbalance filter, 13 cases | All pass; paired and DARTS tables are byte-identical |
+| Every synthetic benchmark dataset, including one held-out layout | All pass |
 | Separate prep then merge, statistics only, fixed event set | Same tables as the combined run |
-| 1 against 4 threads | Identical bytes |
+| 1 to 16 threads | Identical bytes |
+| 40 damaged copies of a BAM file | Prototype stops with an error every time |
+| 64-bit ARM Linux build under emulation, 7 cases | All pass |
 | 10 deliberately corrupted results | All rejected by the comparison tool |
 | Shortcut for reads with the same evidence: 20 million lookups on random genes | No difference from the full calculation |
 
-In a typical comparison 26 of 36 files are byte-identical. The other 10 are the tables with p-values. The largest relative difference in any run was 3.0e-4, on an FDR near 0.052. The gate also accepts absolute differences under 1e-6, so I checked very small p-values separately in the reference case: all 1,794 below 1e-6 agreed within 1e-5 relative. The gate was fixed at 1e-3 before the held-out runs. That is wider than the baseline’s own 6e-5 wobble, so whether to accept it is your decision.
+In a typical comparison 26 of 36 files are byte-identical. The other 10 are the tables with p-values. The largest relative difference in any run was 3.5e-4, on HepG2 with novel splice sites. The gate also accepts absolute differences under 1e-6, so I compared the HepG2 set again without that allowance, and the largest difference stayed at 8.0e-5. The gate was fixed at 1e-3 before the held-out runs. That is wider than the baseline’s own 6e-5 wobble, so whether to accept it is your decision.
 
 The new optimiser follows the same steps in one dimension, but about 10% of its searches take one or two fewer evaluations than the original. In 200,000 random problems the answers never differed by more than 7e-6.
 
@@ -169,27 +214,28 @@ The causes are visible in the source:
 
 ## Roadmap
 
-1. **Run the Slurm kit on real data.** It compares both programs on your BAM files and writes a summary without names or paths. Go on only if it passes and the speedup is at least 3x.
-2. **First production change: the statistics and table stage (design A).** It is the largest single cost in the reference case, has the clearest interface, and gives 1.5x on its own. Decide first whether to accept the p-value tolerance. Set the uninitialised array to zero and check program return codes in the same release, listed as bug fixes.
-3. **Input checks.** Stop on missing or truncated BAMs and on prep files from another GTF or other settings. This is worth doing even if nothing else is.
-4. **Read processing and counting (rest of design B),** behind a switch, with both paths compared in automated tests for one release.
-5. **Missing features:** paired and DARTS models, `--imbalance-ratio`, FASTQ input, macOS and ARM builds.
-6. **Cohort store (design C),** only if you often add samples to large cohorts.
+1. **Run the Slurm kit on your own data and cluster.** Public data has passed at about 6x, so this now tests your machines and libraries. It writes a summary without names or paths.
+2. **Input checks.** Stop on missing or truncated BAMs and on prep files from another GTF or other settings. This is worth doing even if nothing else is.
+3. **First production change: read processing and counting**, behind a switch, with both paths compared in automated tests for one release. It should give about 3x on real data with byte-identical tables, so no p-value decision is needed yet.
+4. **Statistics and tables**, which takes the total to about 6x. Decide first whether to accept the p-value tolerance; keeping the original optimiser gives 4.4x. Set the uninitialised array to zero in the same release, listed as a bug fix.
+5. **Builds** for macOS and native ARM.
+6. **Cohort store** (design C), only if you often add samples to large cohorts.
 
-**Reasons to stop:** the real-data comparison shows a count or event difference that cannot be explained; the speedup on real data is under 3x; you or reviewers need p-values identical to the last digit, which leaves 2.4x; or alignment dominates your total time, so rMATS is not the bottleneck.
+**Reasons to stop:** your own data shows a count or event difference that cannot be explained; the speedup on your cluster is under 3x; or you usually start from FASTQ, where alignment dominates and rMATS is not the bottleneck.
 
 The licence allows academic and non-profit research use only. Commercial use needs an agreement with the authors, and the prototype links their optimiser source, so it carries the same terms.
 
 ## Limits of this evidence
 
-- **All data is synthetic.** Real BAMs have varied sequences, qualities and tags, more junction noise and very uneven expression. Expect different ratios.
-- **One machine:** 4 virtual cores, 15 GB of memory. Nothing was measured beyond 4 threads, 12 BAMs or 4 million pairs per BAM.
-- **FASTQ input through STAR was not run.** Alignment is outside the redesign, but it would shrink the overall gain for people who start from FASTQ.
-- **The paired and DARTS models** were tested only with rMATS-turbo’s own tests, and were not timed or rebuilt.
-- **The Slurm kit** passed on a one-node test cluster with synthetic data, not on a real cluster.
-- **Build difference:** benchmarks used GCC 13.3 and Python 3.13. The Slurm kit builds with the project’s pinned GCC 15 and Python 3.14, and passes there too.
+- **Real data is two human sets** from one consortium, both paired-end, with two samples per group. Other species, single-end libraries and large cohorts were tested only on synthetic data or not at all.
+- **One machine:** 4 virtual cores, 15 GB of memory. Nothing was timed beyond 4 threads, so gains on 16 or more cores are unknown.
+- **FASTQ input** was tested on small samples and four chromosomes, because an index of the whole genome does not fit in this memory.
+- **The paired and DARTS models** match on synthetic data but were not timed on real data. The prototype calls the same R scripts, so their own run time does not change.
+- **ARM** was tested under emulation, which shows correct results but says nothing about speed. macOS was not tested.
+- **The Slurm kit** passed on a one-node test cluster with the K562 data, not on a real cluster. Other checks were running at the same time, so I do not use its timings.
+- **Build difference:** benchmarks used GCC 13.3 and Python 3.13. The Slurm kit builds with the project’s pinned GCC 15 and Python 3.14, and the K562 set gives the same tables with that build too.
 - **Baseline version:** commit 015c0305 is tagged v4.4.0, the newest tag. The GitHub releases page could not be queried from here to confirm it is also the latest release.
-- **Memory and scratch were sampled** every 50 ms, so shorter spikes are missed.
-- Effort figures are my judgement, not measurements.
+- **Memory and scratch** were sampled every 50 ms, so shorter spikes are missed.
+- **Effort figures** are my judgement, not measurements.
 
 Code, raw measurements and commands are in this directory; `README.md` lists every file.
