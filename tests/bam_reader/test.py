@@ -123,6 +123,17 @@ class BamReaderBaseTest(tests.base_test.BaseTest):
             remaining -= size
             coord = next_start
 
+        # Add a block that is before or after the exons in the transcript
+        if self._random.random() < 0.1:
+            distance = self._random.randint(20, 1000)
+            if self._random.random() < 0.5 and start > distance:
+                cigar[0][0] = max(1, cigar[0][0] - 10)
+                cigar[:0] = [[10, 'M'], [distance - 10, 'N']]
+                start -= distance
+            else:
+                cigar[-1][0] = max(1, cigar[-1][0] - 10)
+                cigar.extend([[distance, 'N'], [10, 'M']])
+
         other_type = self._random.random()
         if other_type < 0.05:
             cigar.insert(0, [self._random.randint(1, 5), 'S'])

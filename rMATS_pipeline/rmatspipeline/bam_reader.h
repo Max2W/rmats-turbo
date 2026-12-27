@@ -333,12 +333,14 @@ struct JunctionKeyHash {
     }
 };
 
+// The evidence itself is not stored since there can be millions of entries and
+// it can be found again from the key.
 struct JunctionEntry {
-    int count;
-    std::string multiread;     // empty if not evidence for a known junction
-    std::vector<Triad> novel;  // links between exons that are not annotated
+    uint32_t count : 30;
+    uint32_t has_multiread : 1;
+    uint32_t has_novel : 1;
 
-    JunctionEntry() : count(0) {}
+    JunctionEntry() : count(0), has_multiread(0), has_novel(0) {}
 };
 
 typedef std::unordered_map<JunctionKey, JunctionEntry, JunctionKeyHash>
@@ -367,7 +369,7 @@ struct FirstSeen {
 
 struct ThreadState {
     ExonTable exon_table;
-    JunctionTable junction_table;
+    JunctionTable junction_tables[NUM_PARTS];
     std::vector<FirstSeen> first_seen;  // by gene
     int64_t outcomes[OUTCOME_COUNT];
 
@@ -860,27 +862,27 @@ private:
                           ? coord
                           : Breakpoints::interval(breakpoints.ends, coord));
 
-        JunctionTable::iterator found = state->junction_table.find(key);
-        if (found == state->junction_table.end()) {
-            found = state->junction_table.insert(
-                std::make_pair(key, JunctionEntry())).first;
+        JunctionTable& table = state->junction_tables[part_for_gene(gene)];
+        JunctionTable::iterator found = table.find(key);
+        if (found == table.end()) {
+            found = table.insert(std::make_pair(key, JunctionEntry())).first;
             locate_multi(gene, pos, has_anchors, state);
-            found->second.multiread = state->multiread;
-            found->second.novel.assign(state->novel.begin(),
-                                       state->novel.end());
+            found->second.has_multiread = !state->multiread.empty();
+            found->second.has_novel = !state->novel.empty();
         }
         JunctionEntry& entry = found->second;
         ++entry.count;
         FirstSeen& first = state->first_seen[gene];
-        if (!entry.multiread.empty()) {
+        if (entry.has_multiread) {
             first.multi = std::min(first.multi, order);
         }
-        if (!entry.novel.empty()) {
+        if (entry.has_novel) {
             first.novel = std::min(first.novel, order);
         }
-        return !entry.multiread.empty() || !entry.novel.empty();
+        return entry.has_multiread || entry.has_novel;
     }
 
+    // Uses the CIGAR in state and sets multiread and novel in state
     void locate_multi(int gene, long pos, bool has_anchors,
                       ThreadState* state) const {
         // rmatspipeline.pyx passes values by non-const reference
@@ -893,6 +895,37 @@ private:
                               state->multiread, *genes_[gene].gene, buffer,
                               has_anchors, novel_ss, min_intron_length,
                               max_exon_length);
+    }
+
+    // Calls locate_multi() for a read that has the given key
+    void locate_multi_from_key(const bam_reader_detail::JunctionKey& key,
+                               ThreadState* state) const {
+        using bam_reader_detail::Breakpoints;
+        const int gene = key[0];
+        const Breakpoints& breakpoints = genes_[gene].breakpoints;
+        const size_t last = key.size() - 1;
+        long pos = key[2];
+        long end = key[last];
+        if (!options_.novel_ss) {
+            // The coordinates also need to be on the correct side of the
+            // junctions. The original read has a coordinate in the same
+            // interval that is, so the limits do not change the interval.
+            pos = std::min<long>(
+                Breakpoints::coord_in_interval(breakpoints.starts, key[2]),
+                key[3]);
+            end = std::max<long>(
+                Breakpoints::coord_in_interval(breakpoints.ends, key[last]),
+                key[last - 1]);
+        }
+        state->cigar.clear();
+        long coord = pos;
+        for (size_t i = 3; i <= last; ++i) {
+            const long next = i == last ? end : key[i];
+            state->cigar.push_back(
+                BamTools::CigarOp(i % 2 == 1 ? 'M' : 'N', next - coord));
+            coord = next;
+        }
+        locate_multi(gene, pos, key[1], state);
     }
 
     // Combines the results from the threads
@@ -918,18 +951,9 @@ private:
         const std::vector<std::vector<Triad>*> novel_by_gene =
             add_genes(first_seen, &FirstSeen::novel, &novel_junctions);
 
-        // Each task has its own thread state
-        std::vector<std::vector<std::vector<JunctionTable::iterator> > >
-            junctions_by_part(states.size());
-        parallel_for(num_threads, states.size(), [&](size_t s) {
-            ThreadState& state = *states[s];
-            shared.take(&state.exon_table);
-            state.exon_table.release();
-            junctions_by_part[s].resize(NUM_PARTS);
-            for (JunctionTable::iterator it = state.junction_table.begin();
-                 it != state.junction_table.end(); ++it) {
-                junctions_by_part[s][part_for_gene(it->first[0])].push_back(it);
-            }
+        parallel_for(num_threads, states.size(), [&](size_t i) {
+            shared.take(&states[i]->exon_table);
+            states[i]->exon_table.release();
         });
 
         // Each task has its own genes
@@ -953,19 +977,25 @@ private:
             }
             shared.part(part).release();
 
-            for (size_t s = 0; s < states.size(); ++s) {
-                const std::vector<JunctionTable::iterator>& junctions =
-                    junctions_by_part[s][part];
-                for (size_t i = 0; i < junctions.size(); ++i) {
-                    const int gene = junctions[i]->first[0];
-                    const JunctionEntry& entry = junctions[i]->second;
-                    if (!entry.multiread.empty()) {
-                        (*multis_by_gene[gene])[entry.multiread] += entry.count;
+            ThreadState scratch(0);
+            for (size_t i = 0; i < states.size(); ++i) {
+                JunctionTable table;
+                table.swap(states[i]->junction_tables[part]);
+                for (JunctionTable::const_iterator it = table.begin();
+                     it != table.end(); ++it) {
+                    const JunctionEntry& entry = it->second;
+                    if (!entry.has_multiread && !entry.has_novel) {
+                        continue;
                     }
-                    if (!entry.novel.empty()) {
+                    const int gene = it->first[0];
+                    locate_multi_from_key(it->first, &scratch);
+                    if (entry.has_multiread) {
+                        (*multis_by_gene[gene])[scratch.multiread] += entry.count;
+                    }
+                    if (entry.has_novel) {
                         novel_by_gene[gene]->insert(novel_by_gene[gene]->end(),
-                                                    entry.novel.begin(),
-                                                    entry.novel.end());
+                                                    scratch.novel.begin(),
+                                                    scratch.novel.end());
                     }
                 }
             }
