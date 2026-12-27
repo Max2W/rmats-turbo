@@ -33,6 +33,7 @@ Suppose we have an input file ./test.txt:
 - -o output filename.
 - -i input filename.
 - -c cutoff.
+- -l use the solver from v4.4.0 instead of the faster one in `src/fast_model.c`.
 
 Detail
 ------------

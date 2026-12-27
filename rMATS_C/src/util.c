@@ -140,7 +140,7 @@ int parse_line(char* str, char** id, size_t* id_n, gsl_vector** inc1,
         str_to_vector(output[4], skp2) == -1) {
         printf("An error occured. rMATS cannot handle missing value. Sample Id: %s\n", *id);
         printf("Exiting.\n");
-        exit(0);
+        exit(EXIT_FAILURE);
         
     }
     *inclu_len = atoi(output[5]);
@@ -164,7 +164,7 @@ int parse_file(const char* filename, diff_list_node* list, char** title_element_
     if (getline(&str_line, &str_line_n, ifp) == -1) {
         printf("Failed to read first line of input file.\n");
         printf("Exiting\n");
-        exit(0);
+        exit(EXIT_FAILURE);
     }
     parse_title(str_line, title_element_list);
 
@@ -175,7 +175,7 @@ int parse_file(const char* filename, diff_list_node* list, char** title_element_
             printf("An error occured. The length of the pair of vector should be equal. Sample Id: %s\n", id);
             printf("Size of vector: %ld, %ld, %ld, %ld\n", inc1->size, skp1->size, inc2->size, skp2->size);
             printf("Exiting\n");
-            exit(0);
+            exit(EXIT_FAILURE);
         }
         gsl_vector_add(inc1, skp1), gsl_vector_add(inc2, skp2);
 

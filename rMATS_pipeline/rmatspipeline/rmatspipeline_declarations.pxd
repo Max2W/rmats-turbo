@@ -6,7 +6,9 @@ from libcpp.string cimport string
 from libcpp.vector cimport vector
 from libcpp.unordered_map cimport unordered_map
 from libcpp.algorithm cimport sort, lower_bound
+from libc.stdint cimport int64_t
 from libc.stdio cimport FILE, fprintf, fopen, fclose
+from nogilbam cimport CigarOp
 
 
 cdef extern from 'tcx.h' namespace 'rmats' nogil:
@@ -323,3 +325,30 @@ cdef extern from 'tcx.h' namespace 'rmats' nogil:
     char* join_pair(char* numstr, long left, long right, char& sep)
     string num2str[T](T Number)
     void insert_set[InputType](cset[InputType]& iset, cset[InputType].iterator first, cset[InputType].iterator last)
+
+
+cdef extern from 'bam_reader.h' namespace 'rmats' nogil:
+    cdef cppclass BamReaderOptions:
+        cbool is_paired
+        int anchor_length
+        int read_length
+        cbool variable_read_length
+        int library_type
+        cbool novel_ss
+        long min_intron_length
+        long max_exon_length
+        cbool allow_clipping
+        cbool (*locate_exon)(long, long, int&, Tetrad&, Gene&) nogil
+        void (*locate_multi)(long&, vector[CigarOp]&, int&, cset[Triad]&,
+                             string&, Gene&, char*, cbool&, cbool&, long&,
+                             long&) nogil
+
+    cdef cppclass BamEvidenceReader:
+        BamEvidenceReader(unordered_map[string,Gene]& genes,
+                          const unordered_map[string,SupInfo]& sup_infos,
+                          const BamReaderOptions& options) except +
+        string process(const string& path, int num_threads,
+                       unordered_map[string,vector[Triad]]& novel_junctions,
+                       unordered_map[string,cmap[Tetrad,int]]& exons,
+                       unordered_map[string,cmap[string,int]]& multis,
+                       vector[int64_t]& outcomes)

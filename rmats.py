@@ -16,6 +16,7 @@ import subprocess
 import shutil
 import time
 from datetime import datetime
+from multiprocessing.pool import ThreadPool
 from rmatspipeline import run_pipe
 
 
@@ -171,6 +172,12 @@ def get_args():
     parser.add_argument('--individual-counts', action='store_true',
                         help='Output individualCounts.[AS_Event].txt files and add the individual count columns to [AS_Event].MATS.JC.txt',
                         dest='individual_counts')
+    parser.add_argument('--legacy-bam-reader', action='store_true',
+                        help='Process BAM files with the code from rMATS-turbo v4.4.0 instead of the newer multithreaded code. The output is the same, but it is slower and it does not detect missing or damaged BAM files. Only relevant to the prep step',
+                        dest='legacy_bam_reader')
+    parser.add_argument('--legacy-stats', action='store_true',
+                        help='Run the default statistical model with the code from rMATS-turbo v4.4.0 instead of the newer faster code. The p-values are almost the same. Not relevant to --paired-stats or --darts-model',
+                        dest='legacy_stats')
     # The help text for --imbalance ratio is not added to the parser
     # since the parameter is only intended for internal use and it
     # defaults to no filtering.
@@ -347,23 +354,12 @@ def filter_countfile(fn):
             eles = line.split('\t')
             if len(eles) != 7:
                 sys.exit('ERROR: corrupted read count file: %s' % (fn))
-            sum_ic_1 = 0
-            sum_sc_1 = 0
-            sum_ic_2 = 0
-            sum_sc_2 = 0
-            incv1 = list(map(int, eles[1].split(',')))
-            skpv1 = list(map(int, eles[2].split(',')))
-            incv2 = list(map(int, eles[3].split(',')))
-            skpv2 = list(map(int, eles[4].split(',')))
+            sum_ic_1 = sum(map(int, eles[1].split(',')))
+            sum_sc_1 = sum(map(int, eles[2].split(',')))
+            sum_ic_2 = sum(map(int, eles[3].split(',')))
+            sum_sc_2 = sum(map(int, eles[4].split(',')))
             inc_len = int(eles[5])
             skp_len = int(eles[6])
-
-            for i in range(len(incv1)):
-                sum_ic_1 += incv1[i]
-                sum_sc_1 += skpv1[i]
-            for i in range(len(incv2)):
-                sum_ic_2 += incv2[i]
-                sum_sc_2 += skpv2[i]
 
             if (sum_ic_1 + sum_sc_1 > 0 and\
                     sum_ic_2 + sum_sc_2 > 0 and\
@@ -381,9 +377,11 @@ def filter_countfile(fn):
 
 def process_counts(istat, tstat, counttype, ase, cstat, od, od_tmp, stat,
                    paired_stats, use_darts_model, darts_cutoff,
-                   python_executable, root_dir, imbalance_ratio):
-    """TODO: Docstring for process_counts.
-    :returns: TODO
+                   python_executable, root_dir, imbalance_ratio, legacy_stats):
+    """Run the statistical model and write the final output file.
+    :returns: None if the output file is finished. Otherwise a function which
+    writes it and returns an error message or None. Those functions can be
+    called in parallel.
 
     """
     from_gtf_path = '%s/fromGTF.%s.txt' % (od, ase)
@@ -449,6 +447,36 @@ def process_counts(istat, tstat, counttype, ase, cstat, od, od_tmp, stat,
     inc_lvl = os.path.join(root_dir, 'rMATS_P/inclusion_level.py')
     fdr_cal = os.path.join(root_dir, 'rMATS_P/FDR.py')
     join_2f = os.path.join(root_dir, 'rMATS_P/joinFiles.py')
+    make_table = os.path.join(root_dir, 'rMATS_P/make_table.py')
+
+    if not (legacy_stats or paired_stats or use_darts_model):
+        FNULL.close()
+        resfp.close()
+        os.remove(resfp.name)
+        if stat:
+            command = [rmats_c, '-i', istat, '-t', str(tstat), '-o', ostat_pv,
+                       '-c', str(cstat)]
+            error = run_command(command)
+            if error:
+                sys.exit(error)
+        else:
+            append_columns_with_defaults(istat, ostat_fdr, ['PValue', 'FDR'],
+                                         ['NA', 'NA'])
+
+        def write_output_file():
+            command = [python_executable, make_table, '--from-gtf',
+                       from_gtf_path, '--out', finfn, '--stats']
+            command.extend([ostat_pv, '--add-fdr'] if stat else [ostat_fdr])
+            error = run_command(command)
+            if not error and has_indiv_counts:
+                # The JC and JCEC files can be written at the same time so they
+                # need different temporary files.
+                append_individual_counts(indiv_counts_file_name, finfn,
+                                         '{}.tmp'.format(finfn))
+
+            return error
+
+        return write_output_file
 
     # Calculate inclusion levels
     subprocess.call([python_executable, pas_out, '-i', istat, '--o1', ostat_id, '--o2', ostat_inp,], stdout=FNULL)
@@ -487,7 +515,7 @@ def process_counts(istat, tstat, counttype, ase, cstat, od, od_tmp, stat,
             else:
                 write_fdr_file_from_darts_output(istat, ostat_pv, ostat_fdr)
         else:
-            subprocess.call([rmats_c, '-i', istat, '-t', str(tstat), '-o', ostat_pv, '-c', str(cstat),], stdout=FNULL)
+            subprocess.call([rmats_c, '-i', istat, '-t', str(tstat), '-o', ostat_pv, '-c', str(cstat), '-l',], stdout=FNULL)
             subprocess.call([python_executable, fdr_cal, ostat_pv, ostat_fdr,], stdout=FNULL)
     else:
         append_columns_with_defaults(istat, ostat_fdr, ['PValue', 'FDR'], ['NA', 'NA'])
@@ -500,6 +528,40 @@ def process_counts(istat, tstat, counttype, ase, cstat, od, od_tmp, stat,
 
     FNULL.close()
     resfp.close()
+    return
+
+
+def run_command(command):
+    """Run a command without showing its stdout.
+    :returns: an error message or None
+
+    """
+    with open(os.devnull, 'w') as null_handle:
+        return_code = subprocess.call(command, stdout=null_handle)
+
+    if return_code != 0:
+        return 'ERROR: exit code {} from: {}'.format(return_code,
+                                                     ' '.join(command))
+
+    return None
+
+
+def write_output_files(write_functions, num_threads):
+    """Call the functions returned by process_counts"""
+    if not write_functions:
+        return
+
+    pool = ThreadPool(min(max(num_threads, 1), len(write_functions)))
+    try:
+        errors = pool.map(lambda function: function(), write_functions,
+                          chunksize=1)
+    finally:
+        pool.close()
+        pool.join()
+
+    errors = [error for error in errors if error]
+    if errors:
+        sys.exit('\n'.join(errors))
 
 
 def write_fdr_file_from_darts_output(istat, ostat_pv, ostat_fdr):
@@ -956,19 +1018,22 @@ def main():
     root_dir = os.path.abspath(os.path.dirname(os.path.realpath(__file__)))
 
     print('Processing count files.')
+    write_functions = list()
     for event_type in ['SE', 'MXE', 'A3SS', 'A5SS', 'RI']:
         if args.fixed_event_set:
             apply_id_mapping(event_type, args.od)
 
-        process_counts(jc_it % (event_type), args.tstat, 'JC', event_type,
-                       args.cstat, args.od, args.out_tmp_sub_dir, args.stat,
-                       args.paired_stats, args.darts_model, args.darts_cutoff,
-                       python_executable, root_dir, args.imbalance_ratio)
-        process_counts(jcec_it % (event_type), args.tstat, 'JCEC', event_type,
-                       args.cstat, args.od, args.out_tmp_sub_dir, args.stat,
-                       args.paired_stats, args.darts_model, args.darts_cutoff,
-                       python_executable, root_dir, args.imbalance_ratio)
+        for count_type, counts_path in [('JC', jc_it % (event_type)),
+                                        ('JCEC', jcec_it % (event_type))]:
+            write_function = process_counts(
+                counts_path, args.tstat, count_type, event_type, args.cstat,
+                args.od, args.out_tmp_sub_dir, args.stat, args.paired_stats,
+                args.darts_model, args.darts_cutoff, python_executable,
+                root_dir, args.imbalance_ratio, args.legacy_stats)
+            if write_function is not None:
+                write_functions.append(write_function)
 
+    write_output_files(write_functions, args.tstat)
     generate_summary(python_executable, args.od, root_dir)
     print('Done processing count files.')
 

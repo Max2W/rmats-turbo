@@ -10,6 +10,7 @@ RUN apt-get update \
        gfortran \
        git \
        libblas-dev \
+       libdeflate-dev \
        libgsl-dev \
        liblapack-dev \
        make \

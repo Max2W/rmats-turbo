@@ -21,10 +21,10 @@ clock_t dur = 0;
 int main(int argc, char *argv[]) {
     char *inputf = "input.txt", *outputf = NULL;
     char *str_line = NULL, *title_element_list[100];
-    int nthread = 1, opt, row_num = 0, i = 0;
+    int nthread = 1, opt, row_num = 0, i = 0, use_legacy = 0;
     size_t str_line_n = 0;
 
-    while ((opt = getopt(argc, argv, "t:bc:o:i:")) != -1) {
+    while ((opt = getopt(argc, argv, "t:bc:o:i:l")) != -1) {
         switch (opt) {
         case 't':
             nthread = atoi(optarg);
@@ -42,8 +42,11 @@ int main(int argc, char *argv[]) {
         case 'i':
             inputf = optarg;
             break;
+        case 'l':
+            use_legacy = 1;
+            break;
         default: /* '?' */
-            fprintf(stderr, "Usage: %s [-t nthread] [-c] cutoff [-o] output folder [-i] input file\n", argv[0]);
+            fprintf(stderr, "Usage: %s [-t nthread] [-c] cutoff [-o] output folder [-i] input file [-l] use the solver from v4.4.0\n", argv[0]);
             exit(EXIT_FAILURE);
         }
     }
@@ -58,7 +61,7 @@ int main(int argc, char *argv[]) {
 
     if (nthread > MAXTHREAD) {
         printf("nthread (%d) should be less than MAXTHREAD (%d)\n", nthread, MAXTHREAD);
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
     diff_list_node *list = (diff_list_node*)malloc(sizeof(diff_list_node));
@@ -83,7 +86,11 @@ int main(int argc, char *argv[]) {
         node = node->next;
         datum[i] = node->data;
     }
-    mp_threadpool(nthread, row_num, thread_wrapper_for_LT, (void**)datum, (void**)prob);
+    if (use_legacy) {
+        mp_threadpool(nthread, row_num, thread_wrapper_for_LT, (void**)datum, (void**)prob);
+    } else {
+        fast_mp_threadpool(nthread, row_num, datum, prob);
+    }
 
     diff = clock() - start;
     int msec = diff * 1000 / CLOCKS_PER_SEC;
