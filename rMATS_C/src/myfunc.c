@@ -1,6 +1,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <omp.h>
 #include <gsl/gsl_cdf.h>
 #include <gsl/gsl_randist.h>
 #include <gsl/gsl_blas.h>
@@ -9,6 +10,7 @@
 #include "../include/type.h"
 #include "../include/util.h"
 #include "../include/myfunc.h"
+#include "../include/fast_model.h"
 #include "../include/global.h"
 
 
@@ -456,6 +458,27 @@ void* thread_wrapper_for_LT(void* arg) {
                            data->inclu_len, data->skip_len,
                            data->flag, data->id);
     return (void*)ret;
+}
+
+
+// Like mp_threadpool with thread_wrapper_for_LT, but using fast_likelihood_test.
+// Some events take much longer than others so they are assigned dynamically.
+void fast_mp_threadpool(int nthread, int ntask, odiff **datum, double **ret) {
+    int i;
+    omp_set_num_threads(nthread);
+
+    #pragma omp parallel for schedule(dynamic, 16)
+    for (i = 0; i < ntask; ++i) {
+        const odiff *data = datum[i];
+        ret[i] = (double*)malloc(sizeof(double));
+        *ret[i] = 1;
+        if (data->flag) {
+            *ret[i] = fast_likelihood_test(
+                data->inc1->data, data->skp1->data, data->inc1->size,
+                data->inc2->data, data->skp2->data, data->inc2->size,
+                data->inclu_len, data->skip_len, cutoff);
+        }
+    }
 }
 
 
