@@ -259,6 +259,8 @@ After all of the BAMs have been processed in this way, the output directory will
 - In the prep step the threads given by `--nthread` work together on each BAM, so using more threads helps even with a single BAM. With 16 or more threads, multiple BAMs are processed at the same time.
 - The prep step stops with an error if a BAM file is missing, truncated, or corrupt. A BAM without the end-of-file marker is considered to be truncated. If the BAM is known to be complete, then the marker can be added by rewriting the file with `samtools view -b`. The post step stops with an error if a `.rmats` file is incomplete.
 - `--legacy-bam-reader` processes BAM files with the code from v4.4.0. It writes the same `.rmats` files, but it is slower and it does not check for missing or damaged BAM files. It is provided so that the results of the two implementations can be compared.
+- The default statistical model uses a faster implementation than v4.4.0. The p-values and FDRs can differ in late digits (usually by less than 0.001%), and all other output is the same. In v4.4.0 the results for a small number of events also depend on values left in memory by earlier calculations, so they can change with `--tstat`. For those events the difference can be larger. The newer code always gives the same result for the same counts.
+- `--legacy-stats` runs the default statistical model with the code from v4.4.0. It is provided so that the results of the two implementations can be compared.
 - `--novelSS` is an experimental feature that allows splicing events to be detected that involve an unannotated splice site.
 - `--fixed-event-set` can be set to a directory containing the `fromGTF.[AS].txt` files from a previous run of rMATS. The events in the provided files will be used directly instead of detecting events from the input reads. This can be used to run new data against the events detected from a previous rMATS run. The `fromGTF.[AS].txt` files can also be edited manually to specify a custom event set.
 - `--libType` options are based on [TopHat](https://ccb.jhu.edu/software/tophat/manual.shtml) `--library-type`. For `fr-unstranded`, the strand of the alignment is not checked. For `fr-firststrand` and `fr-secondstrand`, the strand is determined for each read and the strand is checked against the annotated strand for the gene. For `fr-firststrand` and `fr-secondstrand`, paired reads must be aligned to opposite strands. For `fr-secondstrand` the aligned strand of the first read is used as the original strand. For `fr-firststrand`, the aligned strand of the first read is not used as the original strand and instead the other strand is used as the original. According to the [salmon](https://salmon.readthedocs.io/en/latest/library_type.html#fraglibtype) library format `fr-firststrand` is ISR and `fr-secondstrand` is ISF
@@ -363,6 +365,10 @@ optional arguments:
                         output is the same, but it is slower and it does not
                         detect missing or damaged BAM files. Only relevant to
                         the prep step
+  --legacy-stats        Run the default statistical model with the code from
+                        rMATS-turbo v4.4.0 instead of the newer faster code.
+                        The p-values are almost the same. Not relevant to
+                        --paired-stats or --darts-model
 ```
 
 ## Output

@@ -42,6 +42,8 @@ int MLE_marginal_iteration_constrain(gsl_vector* i1, gsl_vector* i2,
 
 void* thread_wrapper_for_LT(void* arg);
 
+void fast_mp_threadpool(int nthread, int ntask, odiff **datum, double **ret);
+
 double likelihood_test(gsl_vector *i1, gsl_vector *i2, gsl_vector *s1, gsl_vector *s2,
                         int inclu_len, int skip_len, int flag, char* id);
 
