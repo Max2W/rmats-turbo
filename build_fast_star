@@ -1,0 +1,82 @@
+#!/bin/bash
+#
+# Builds the faster version of STAR 2.7.11b proposed in
+# https://github.com/alexdobin/STAR/pull/2714
+# rmats.py uses STAR_fast/STAR to align FASTQ files if it exists.
+#
+# Set CXXFLAGS_SIMD to change the default of -mavx2 and
+# MAKE_JOBS to change the number of parallel compile jobs.
+
+# The commit is pinned so that every build uses the code that was tested.
+STAR_COMMIT='732e1fbe10a6761494a82a075a7d34896da12f1f'
+# The second repository has the same commit as part of the pull request.
+STAR_REPOSITORIES=(
+  'https://github.com/jmschrei/STAR.git'
+  'https://github.com/alexdobin/STAR.git'
+)
+
+function set_script_dir() {
+  local REL_SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")" || return 1
+  SCRIPT_DIR="$(cd "${REL_SCRIPT_DIR}" && pwd)" || return 1
+}
+
+function download_star() {
+  local SOURCE_DIR="$1"
+  local REPOSITORY
+
+  if [[ ! -d "${SOURCE_DIR}/.git" ]]; then
+    git init --quiet "${SOURCE_DIR}" || return 1
+  fi
+
+  if ! git -C "${SOURCE_DIR}" cat-file -e "${STAR_COMMIT}^{commit}" \
+      2> /dev/null; then
+    for REPOSITORY in "${STAR_REPOSITORIES[@]}"; do
+      echo "downloading STAR from ${REPOSITORY}"
+      git -C "${SOURCE_DIR}" fetch --quiet --depth 1 "${REPOSITORY}" \
+          "${STAR_COMMIT}" && break
+    done
+  fi
+
+  git -C "${SOURCE_DIR}" -c advice.detachedHead=false checkout --quiet \
+      --force "${STAR_COMMIT}" || return 1
+}
+
+# The STAR Makefile uses xxd to embed this file. Write the same
+# content with Python if xxd is not installed.
+function embed_default_parameters() {
+  if command -v xxd > /dev/null; then
+    return 0
+  fi
+
+  python - parametersDefault parametersDefault.xxd <<'END_PYTHON' || return 1
+import sys
+
+with open(sys.argv[1], 'rb') as in_handle:
+    data = bytearray(in_handle.read())
+
+with open(sys.argv[2], 'w') as out_handle:
+    out_handle.write('unsigned char parametersDefault[] = {\n')
+    out_handle.write(',\n'.join(str(byte) for byte in data))
+    out_handle.write('\n}};\nunsigned int parametersDefault_len = {};\n'.format(
+        len(data)))
+END_PYTHON
+}
+
+function main() {
+  set_script_dir || return 1
+  local STAR_DIR="${SCRIPT_DIR}/STAR_fast"
+  local SOURCE_DIR="${STAR_DIR}/source_code"
+
+  mkdir -p "${STAR_DIR}" || return 1
+  download_star "${SOURCE_DIR}" || return 1
+  cd "${SOURCE_DIR}/source" || return 1
+  embed_default_parameters || return 1
+  make -j "${MAKE_JOBS:-4}" STAR || return 1
+  # Copy then rename so that an incomplete file is never used
+  cp STAR "${STAR_DIR}/STAR.tmp" || return 1
+  "${STAR_DIR}/STAR.tmp" --version || return 1
+  mv "${STAR_DIR}/STAR.tmp" "${STAR_DIR}/STAR" || return 1
+  echo "built ${STAR_DIR}/STAR"
+}
+
+main "$@"

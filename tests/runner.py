@@ -6,6 +6,7 @@ import tests.alternative_5_splice_site_novel.test as alternative_5_splice_site_n
 import tests.bam_reader.test as bam_reader_test
 import tests.darts_model.test as darts_model_test
 import tests.fast_stats.test as fast_stats_test
+import tests.fastq_input.test as fastq_input_test
 import tests.fixed_event_set.test as fixed_event_set_test
 import tests.individual_counts.test as individual_counts_test
 import tests.mutually_exclusive_exons_novel.test as mutually_exclusive_exons_novel_test
@@ -34,6 +35,7 @@ def build_test_suite():
     suite.addTest(loader.loadTestsFromModule(bam_reader_test))
     suite.addTest(loader.loadTestsFromModule(darts_model_test))
     suite.addTest(loader.loadTestsFromModule(fast_stats_test))
+    suite.addTest(loader.loadTestsFromModule(fastq_input_test))
     suite.addTest(loader.loadTestsFromModule(fixed_event_set_test))
     suite.addTest(loader.loadTestsFromModule(individual_counts_test))
     suite.addTest(

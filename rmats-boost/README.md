@@ -3,7 +3,13 @@
 Evidence for a decision, not a product. Compares rMATS-turbo 015c0305 (tag v4.4.0) with a prototype (`rmx`) that runs the same analysis in one process.
 Benchmarks use synthetic data generated here from fixed seeds and two public ENCODE human data sets that `real/` downloads. The findings and recommendation are in [REPORT.md](REPORT.md).
 
-This directory is the only change on its branch: the rMATS-turbo source around it is the unmodified baseline commit 015c0305.
+Since December 27, 2026 the rMATS-turbo source around this directory is no longer the unmodified baseline. It includes the production work that followed from this research:
+
+- **Faster BAM reading** (pull request 1): byte-identical results. `--legacy-bam-reader` runs the 4.4.0 code.
+- **Faster statistics** (pull request 2): p-values within 0.001% of 4.4.0 on the public data. `--legacy-stats` runs the 4.4.0 code.
+- **Faster STAR** for FASTQ input: built by `build_fast_star`, tested in [aligners/](aligners/README.md). `--star` selects another STAR.
+
+From BAM files to final tables on 4 cores, HepG2 went from 319 to 72 s and K562 from 243 to 68 s. The research scripts here still download and use the unmodified baseline.
 
 ## Run it
 
@@ -29,6 +35,7 @@ To repeat the public-data comparison, start at `real/README.md`. To test your ow
 | `verify/` | `truth.sh`, `matrix.sh` (24 option and data cases), `workflows.sh` (split runs, 10 corrupted results, damaged inputs), `threads.sh` (1 to 16 threads, 40 damaged BAM copies), `models.sh` (paired, DARTS, imbalance), `arm.sh` (ARM build under emulation), `uninitialised.sh` (baseline p-values against stack contents) |
 | `bench/` | `measure.py` (time, memory, scratch), `suite.py`, `reuse.py`, `growth.py`, `decode_floor.cpp`, `hybrid.sh` (design A), `complexity.py`, `make_data.sh`, `summarise.py` |
 | `real/` | downloads two public human data sets, checks them, and runs both programs on them |
+| `aligners/` | comparison of aligners for FASTQ input |
 | `slurm/` | validation kit for a Linux Slurm cluster |
 | `results/real.jsonl`, `real_summary.tsv`, `real_k562.log`, `real_split_prep.log` | public-data measurements and comparisons |
 | `results/raw_v2.jsonl`, `summary_v2.tsv` | synthetic benchmarks with the current prototype |

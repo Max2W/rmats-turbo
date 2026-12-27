@@ -12,6 +12,7 @@ import sys
 import os
 import os.path
 import argparse
+import shlex
 import subprocess
 import shutil
 import time
@@ -39,13 +40,41 @@ def getstatusoutput(cmd):
         output = e.output
 
     output = output.decode()
-    if output[-1] == '\n':
+    if output.endswith('\n'):
         output = output[:-1]
 
     return (status, output)
 
 
+def find_star(star_argument):
+    """
+    Returns the path of the STAR executable to use for FASTQ input:
+    --star if given, otherwise the faster STAR built by build_fast_star,
+    otherwise STAR from the PATH.
+    """
+    if star_argument:
+        star = shutil.which(star_argument)
+        if star is None:
+            sys.exit('ERROR: --star {} is not an executable file'.format(
+                star_argument))
+
+        return star
+
+    root_dir = os.path.abspath(os.path.dirname(os.path.realpath(__file__)))
+    star = shutil.which(os.path.join(root_dir, 'STAR_fast', 'STAR'))
+    if star is None:
+        star = shutil.which('STAR')
+
+    if star is None:
+        sys.exit('ERROR: STAR is required to align FASTQ files. Run'
+                 ' build_fast_star, add STAR to the PATH, or use --star.')
+
+    return star
+
+
 def doSTARMapping(args): ## do STAR mapping
+    star = find_star(args.star)
+    print('aligning with {}'.format(star))
     fastqs = [args.s1, args.s2,]
     bams = [[], [],]
 
@@ -64,7 +93,7 @@ def doSTARMapping(args): ## do STAR mapping
                         os.unlink(map_folder)
 
                 os.makedirs(map_folder)
-                cmd = 'STAR --chimSegmentMin 2 --outFilterMismatchNmax 3'
+                cmd = shlex.quote(star) + ' --chimSegmentMin 2 --outFilterMismatchNmax 3'
                 cmd += ' --twopassMode Basic'
                 if not args.allow_clipping:
                     cmd += ' --alignEndsType EndToEnd'
@@ -139,6 +168,8 @@ def get_args():
                         help='The "anchor length" or "overhang length" used in the aligner. At least "anchor length" nucleotides must be mapped to each end of a given splice junction. The default is %(default)s. (Only if using fastq)', dest='tophatAnchor')
     parser.add_argument('--bi', action='store', default='',
                         help='The directory name of the STAR binary indices (name of the directory that contains the suffix array file). (Only if using fastq)', dest='bIndex')
+    parser.add_argument('--star', action='store', default='',
+                        help='The STAR executable used to align FASTQ files. Default: the faster STAR built by build_fast_star if it exists, otherwise STAR from the PATH. (Only if using fastq)', dest='star')
     parser.add_argument('--nthread', action='store', type=int, default=1,
                         help='The number of threads. The optimal number of threads should be equal to the number of CPU cores. Default: %(default)s', dest='nthread')
 

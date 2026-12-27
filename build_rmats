@@ -1,20 +1,23 @@
 #!/bin/bash
 
 function show_usage() {
-  echo "$0 [--conda] [--no-paired-model] [--no-darts-model]" 1>&2
+  echo "$0 [--conda] [--no-paired-model] [--no-darts-model] [--no-fast-star]" 1>&2
   echo
   echo '--conda: create a conda environment for Python and R dependencies' 1>&2
   echo '--no-paired-model: do not install dependencies for the paired model' 1>&2
   echo '--no-darts-model: do not install dependencies for the darts model' 1>&2
+  echo '--no-fast-star: do not build the faster STAR used to align FASTQ files' 1>&2
 }
 
 function parse_arguments() {
   local CONDA_FLAG='--conda'
   local NO_PAIRED_FLAG='--no-paired-model'
   local NO_DARTS_FLAG='--no-darts-model'
+  local NO_FAST_STAR_FLAG='--no-fast-star'
   USE_CONDA=0
   USE_PAIRED=1
   USE_DARTS=1
+  USE_FAST_STAR=1
 
   local ARG_ARRAY=( "$@" )
   for ARG in "${ARG_ARRAY[@]}"; do
@@ -24,6 +27,8 @@ function parse_arguments() {
       USE_PAIRED=0
     elif [[ "${ARG}" == "${NO_DARTS_FLAG}" ]]; then
       USE_DARTS=0
+    elif [[ "${ARG}" == "${NO_FAST_STAR_FLAG}" ]]; then
+      USE_FAST_STAR=0
     else
       show_usage
       return 1
@@ -104,6 +109,14 @@ function install_darts() {
   Rscript install_r_deps.R darts || return 1
 }
 
+function build_fast_star() {
+  "${SCRIPT_DIR}/build_fast_star" && return 0
+
+  echo 'rMATS was built, but the faster STAR was not.' \
+       'Use --no-fast-star to skip it' 1>&2
+  return 1
+}
+
 function main() {
   set_script_dir || return 1
   parse_arguments "$@" || return 1
@@ -123,6 +136,10 @@ function main() {
 
   if [[ "${USE_DARTS}" -eq 1 ]]; then
     install_darts || return 1
+  fi
+
+  if [[ "${USE_FAST_STAR}" -eq 1 ]]; then
+    build_fast_star || return 1
   fi
 
   if [[ "${USE_CONDA}" -eq 1 ]]; then

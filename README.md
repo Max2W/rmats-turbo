@@ -46,7 +46,7 @@ rMATS turbo is the C/Cython version of rMATS (refer to http://rnaseq-mats.source
 - [PAIRADISE](https://github.com/Xinglab/PAIRADISE) (optional)
 - [DARTS](https://github.com/Xinglab/DARTS) (optional)
 - Samtools (optional)
-- STAR (optional)
+- STAR (optional). [build_rmats](build_rmats) builds a [faster version](#faster-star) by default
 
 Those versions were used during testing. Other versions may also be compatible
 
@@ -64,11 +64,12 @@ python rmats.py {arguments}
 
 The [build_rmats](build_rmats) script usage is:
 ```
-./build_rmats [--conda] [--no-paired-model] [--no-darts-model]
+./build_rmats [--conda] [--no-paired-model] [--no-darts-model] [--no-fast-star]
 
 --conda: create a conda environment for Python and R dependencies
 --no-paired-model: do not install dependencies for the paired model
 --no-darts-model: do not install dependencies for the darts model
+--no-fast-star: do not build the faster STAR used to align FASTQ files
 ```
 
 With `--conda` [build_rmats](build_rmats) installs a conda environment that satisfies the required Python dependencies and also the R dependencies needed to use the paired model (PAIRADISE) and the DARTS model. The Python dependencies are listed in [python_conda_requirements.txt](python_conda_requirements.txt) and the R dependencies are handled using [paired_model_conda_requirements.txt](paired_model_conda_requirements.txt), [darts_model_conda_requirements.txt](darts_model_conda_requirements.txt), and [install_r_deps.R](install_r_deps.R) after cloning the PAIRADISE and DARTS git repos.
@@ -81,6 +82,16 @@ If rMATS was built with `./build_rmats --conda` then it should be run with:
 ```
 ./run_rmats {arguments}
 ```
+
+### Faster STAR
+
+When rMATS starts from FASTQ files, almost all of the time is spent in STAR. [build_rmats](build_rmats) therefore runs [build_fast_star](build_fast_star), which downloads and compiles a faster version of STAR 2.7.11b to `STAR_fast/STAR`. It can also be run on its own. It needs git, make, a C++ compiler with OpenMP, and zlib.
+
+- [rmats.py](rmats.py) uses `STAR_fast/STAR` if it exists, and otherwise `STAR` from the `PATH`. Use `--star /path/to/STAR` to choose another one. The path is printed at the start of the alignment.
+- Existing indices made with STAR 2.7.11b can be used.
+- In tests on public human data (seven chromosomes, 4 threads) it took about half the time of STAR 2.7.11b, with identical alignments and identical rMATS results. See [the aligner tests](rmats-boost/aligners/README.md).
+- The code is an [unmerged proposal](https://github.com/alexdobin/STAR/pull/2714) to the STAR project, pinned to commit 732e1fb. It has not been tested on a whole human genome. Compare it with the release version on one of your own samples before relying on it.
+- The default build needs a CPU with AVX2. For an older x86 CPU use `CXXFLAGS_SIMD=-msse4.1 ./build_fast_star`.
 
 ## Test
 
@@ -321,6 +332,10 @@ optional arguments:
   --bi BINDEX           The directory name of the STAR binary indices (name of
                         the directory that contains the suffix array file).
                         (Only if using fastq)
+  --star STAR           The STAR executable used to align FASTQ files.
+                        Default: the faster STAR built by build_fast_star if
+                        it exists, otherwise STAR from the PATH. (Only if
+                        using fastq)
   --nthread NTHREAD     The number of threads. The optimal number of threads
                         should be equal to the number of CPU cores. Default: 1
   --tstat TSTAT         The number of threads for the statistical model. If

@@ -2,6 +2,8 @@
 
 December 26, 2026. Tables replace the chart and diagram of the original document.
 
+**Status, December 27, 2026:** steps 3 and 4 of the roadmap are done in the rMATS-turbo source on this branch, and FASTQ input now uses a faster STAR, which takes about half the time ([aligner tests](aligners/README.md)). The rest of this report describes the research as of December 26 and is unchanged.
+
 ## Recommendation
 
 **Build the single-process redesign (design B below), and start with read processing. Drop 100x as a target for fresh runs.** On two public human data sets the working prototype was 6.2 and 5.8 times faster than rMATS-turbo 4.4.0 from BAM files to final tables. It used 69% and 66% less memory and wrote no intermediate files.

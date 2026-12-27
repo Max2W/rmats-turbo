@@ -59,6 +59,7 @@ s2.txt
 /rMATS_C/rMATSexe
 /PAIRADISE/
 /DARTS/
+/STAR_fast/
 
 # tests
 /tests/test_config.py
