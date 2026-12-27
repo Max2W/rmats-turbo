@@ -6,7 +6,54 @@
 [![Total SourceForge Downloads](https://img.shields.io/sourceforge/dt/rnaseq-mats.svg?label=Total%20SourceForge%20Downloads)](http://rnaseq-mats.sourceforge.net)
 [![Total Docker Pulls](https://img.shields.io/docker/pulls/xinglab/rmats.svg?label=Total%20Docker%20Pulls)](https://hub.docker.com/r/xinglab/rmats)
 
-## About
+## About this branch
+
+This is a faster version of rMATS turbo 4.4.0. You run it with the same commands, and it finds the same splicing events with the same read counts and PSI values. It is about 4 times faster when you start from BAM files. When you start from FASTQ files, aligning the reads takes about half the time.
+
+It is a development branch of a fork, not an official rMATS turbo release. The badges above, the Bioconda package and the Docker image are for the original version. To use this version, build it from this branch:
+
+```
+git clone --branch rmats-boost-research https://github.com/Max2W/rmats-turbo.git
+cd rmats-turbo
+./build_rmats --conda
+./run_rmats {arguments}
+```
+
+### Performance compared with 4.4.0
+
+|  | rMATS turbo 4.4.0 | This branch | What it means |
+|---|---|---|---|
+| **BAM files to final tables, HepG2 data** | 319 s | **72 s** | 4.4 times faster |
+| **BAM files to final tables, K562 data** | 243 s | **68 s** | 3.6 times faster |
+| **Statistics step alone** | 23.8 s | **6.4 s** | 3.7 times faster |
+| **Aligning one FASTQ sample, 2 million read pairs** | 196 s | **96 s** | 2 times faster |
+| **Aligning one FASTQ sample, 7.8 million read pairs** | 439 s | **247 s** | 1.8 times faster |
+| **Memory, full run from BAM files** | - | about 10% less (estimated) | Slightly better |
+| **Memory, preparing a single BAM file** | **658 MB** | 723 MB | 10% more |
+| **Events, read counts and PSI values** | - | identical | Same results |
+| **P-values** | - | within 0.001% | Practically the same |
+| **Missing or damaged BAM files** | can finish with wrong counts | stops with an error | Safer |
+
+*How this was measured: one computer with 4 cores, using public human data from ENCODE. Each BAM test compares two samples with two controls. The alignment times compare the release version of STAR 2.7.11b with the [faster STAR](#faster-star) used here, on reads from seven chromosomes. The memory figure for a single BAM file was measured before the statistics step was changed.*
+
+### What to know before you use it
+
+- **Try it on your own data first.** It has not been tested on a real computing cluster, on more than 4 cores, on macOS, on ARM computers, or on studies with many samples.
+- **The faster STAR is new.** Its alignments were identical to those of the release version in our tests, but it has not been tested on a whole human genome and is not yet part of the official STAR.
+- **P-values can differ slightly.** In 580,000 randomly generated events, 6 differed by more than 0.04%, and the largest difference was 0.6%. None of these moved across 0.05 or 0.01. In those cases 4.4.0 itself does not always give the same answer.
+- **The paired and DARTS models gain less.** Reading the BAM files is faster for them too, but their statistics code has not changed. They have not been retested here with their R packages.
+
+You can switch each change off and compare the results yourself:
+
+| To go back to | Use |
+|---|---|
+| the 4.4.0 way of reading BAM files | `--legacy-bam-reader` |
+| the 4.4.0 statistics | `--legacy-stats` |
+| your own copy of STAR | `--star /path/to/STAR` |
+
+The research that led to this work is in [rmats-boost](rmats-boost/README.md). The comparison of STAR with other aligners is in [rmats-boost/aligners](rmats-boost/aligners/README.md).
+
+## About rMATS turbo
 
 rMATS turbo is the C/Cython version of rMATS (refer to http://rnaseq-mats.sourceforge.net). The major difference between rMATS turbo and rMATS is speed and space usage. rMATS turbo is 100 times faster and the output file is 1000 times smaller than rMATS. These advantages make analysis and storage of a large scale dataset easy and convenient.
 
@@ -17,8 +64,12 @@ rMATS turbo is the C/Cython version of rMATS (refer to http://rnaseq-mats.source
 
 ## Table of contents
 
+- [About this branch](#about-this-branch)
+  * [Performance compared with 4.4.0](#performance-compared-with-440)
+  * [What to know before you use it](#what-to-know-before-you-use-it)
 - [Dependencies](#dependencies)
 - [Build](#build)
+  * [Faster STAR](#faster-star)
 - [Test](#test)
 - [Usage](#usage)
   * [Examples](#examples)
@@ -85,13 +136,15 @@ If rMATS was built with `./build_rmats --conda` then it should be run with:
 
 ### Faster STAR
 
-When rMATS starts from FASTQ files, almost all of the time is spent in STAR. [build_rmats](build_rmats) therefore runs [build_fast_star](build_fast_star), which downloads and compiles a faster version of STAR 2.7.11b to `STAR_fast/STAR`. It can also be run on its own. It needs git, make, a C++ compiler with OpenMP, and zlib.
+When you start from FASTQ files, almost all of the time goes into aligning the reads with STAR. For that reason, [build_rmats](build_rmats) also downloads and compiles a faster version of STAR 2.7.11b. You don't need to do anything else: [rmats.py](rmats.py) uses it automatically and prints the path of the STAR it is using.
 
-- [rmats.py](rmats.py) uses `STAR_fast/STAR` if it exists, and otherwise `STAR` from the `PATH`. Use `--star /path/to/STAR` to choose another one. The path is printed at the start of the alignment.
-- Existing indices made with STAR 2.7.11b can be used.
-- In tests on public human data (seven chromosomes, 4 threads) it took about half the time of STAR 2.7.11b, with identical alignments and identical rMATS results. See [the aligner tests](rmats-boost/aligners/README.md).
-- The code is an [unmerged proposal](https://github.com/alexdobin/STAR/pull/2714) to the STAR project, pinned to commit 732e1fb. It has not been tested on a whole human genome. Compare it with the release version on one of your own samples before relying on it.
-- The default build needs a CPU with AVX2. For an older x86 CPU use `CXXFLAGS_SIMD=-msse4.1 ./build_fast_star`.
+- **Your existing STAR index still works** if it was made with STAR 2.7.11b.
+- **To use a different STAR,** add `--star /path/to/STAR` to your command.
+- **To skip it,** build with `./build_rmats --no-fast-star`. rMATS then uses the `STAR` on your `PATH`.
+- **To build only this STAR,** run [build_fast_star](build_fast_star). It needs git, make, zlib, and a C++ compiler with OpenMP, and saves the program as `STAR_fast/STAR`.
+- **On an older x86 computer without AVX2,** build it with `CXXFLAGS_SIMD=-msse4.1 ./build_fast_star`.
+
+This version is a [proposed change to STAR](https://github.com/alexdobin/STAR/pull/2714) that has not been accepted into the official program. The build always uses the exact version that was tested (commit 732e1fb). Before you rely on it, align one of your own full samples with both versions and compare the results. The test results are in [rmats-boost/aligners](rmats-boost/aligners/README.md).
 
 ## Test
 
