@@ -13,10 +13,10 @@ import shutil
 import sys
 import time
 from nogilbam cimport *
-from os import mkdir, walk
+from os import mkdir, remove, rename, walk
 from os.path import basename, splitext, join, exists
 from datetime import datetime
-from cython.parallel import prange
+from cython.parallel import prange, threadid
 from cython import boundscheck, wraparound
 from cython.operator cimport dereference as deref, preincrement as inc
 
@@ -47,6 +47,8 @@ cdef:
     int FRUNSTRANDED = 0
     int FRFIRSTSTRAND = 1
     int FRSECONDSTRAND = 2
+    # With more threads the serial parts of reading a BAM become the limit
+    int MAX_THREADS_PER_BAM = 8
 
     # enum for counting the outcome of each read from the BAMs
     int READ_USED = 0
@@ -3651,6 +3653,21 @@ cdef save_multis(fp, unordered_map[string,cmap[string,int]]& multis):
 
 @boundscheck(False)
 @wraparound(False)
+cdef save_job_for_bam(str file_path, str bam, const int readLength,
+                      unordered_map[string,vector[Triad]]& novel_juncs,
+                      unordered_map[string,cmap[Tetrad,int]]& exons,
+                      unordered_map[string,cmap[string,int]]& multis):
+    with open(file_path, 'wt') as fp:
+        fp.write('{}\n'.format(bam))
+        fp.write('{}\n'.format(readLength))
+
+        save_nj(fp, novel_juncs)
+        save_exons(fp, exons)
+        save_multis(fp, multis)
+
+
+@boundscheck(False)
+@wraparound(False)
 cdef save_job(str bams, const string& tmp_dir, str prep_prefix,
               const int& readLength,
               vector[unordered_map[string,vector[Triad]]]& novel_juncs,
@@ -3666,16 +3683,123 @@ cdef save_job(str bams, const string& tmp_dir, str prep_prefix,
     file_name_template = join(tmp_dir, '{}_{}.rmats')
     for bam_i, bam in enumerate(vbams):
         file_path = file_name_template.format(prep_prefix, bam_i)
-        with open(file_path, 'wt') as fp:
-            fp.write('{}\n'.format(bam))
-            fp.write('{}\n'.format(readLength))
-
-            save_nj(fp, novel_juncs[bam_i])
-            save_exons(fp, exons[bam_i])
-            save_multis(fp, multis[bam_i])
+        save_job_for_bam(file_path, bam, readLength, novel_juncs[bam_i],
+                         exons[bam_i], multis[bam_i])
 
     print('The splicing graph and candidate read have been saved into {}'
           .format(file_name_template.format(prep_prefix, '*')))
+
+
+# Finds the evidence in one BAM and writes it to a .rmats file.
+@boundscheck(False)
+@wraparound(False)
+cdef prep_bam(BamEvidenceReader* reader, str bam, str file_path,
+              const int readLength, const int num_threads,
+              vector[int64_t]& read_outcome_counts):
+    cdef:
+        unordered_map[string,vector[Triad]] novel_juncs
+        unordered_map[string,cmap[Tetrad,int]] exons
+        unordered_map[string,cmap[string,int]] multis
+        string bam_path = bam
+        string error
+
+    with nogil:
+        error = reader.process(bam_path, num_threads, novel_juncs, exons,
+                               multis, read_outcome_counts)
+
+    if not error.empty():
+        raise PrepError(error)
+
+    # An interrupted write should not leave a partial .rmats file
+    save_job_for_bam(file_path + '.tmp', bam, readLength, novel_juncs, exons,
+                     multis)
+    rename(file_path + '.tmp', file_path)
+
+
+class PrepError(Exception):
+    pass
+
+
+# Does the same as detect_novel() and save_job() and writes the same files.
+# All threads work on the same BAM, so BAMs are handled one after the other
+# unless there are more threads than one BAM can use.
+@boundscheck(False)
+@wraparound(False)
+cdef prep_bams(unordered_map[string,Gene]& genes,
+               unordered_map[string,SupInfo]& supple, args):
+    cdef:
+        BamReaderOptions options
+        BamEvidenceReader* reader
+        list bams = args.bams.split(',')
+        list errors = list()
+        list file_paths
+        int num_bams = len(bams)
+        int num_threads = c_max(args.nthread, 1)
+        int num_concurrent = c_min(num_bams,
+                                   c_max(num_threads/MAX_THREADS_PER_BAM, 1))
+        int bam_i, threads_for_bam
+        vector[vector[int64_t]] read_outcome_counts
+
+    options.is_paired = args.readtype != 'single'
+    options.anchor_length = args.readLength - (args.junctionLength/2)
+    options.read_length = args.readLength
+    options.variable_read_length = args.variable_read_length
+    options.library_type = args.dt
+    options.novel_ss = args.novelSS
+    options.min_intron_length = args.mil
+    options.max_exon_length = args.mel
+    options.allow_clipping = args.allow_clipping
+    options.locate_exon = locate_exon
+    options.locate_multi = locate_multi
+
+    # Find missing files before spending time on the other BAMs
+    for bam in bams:
+        try:
+            with open(bam, 'rb'):
+                pass
+        except IOError as e:
+            errors.append(PrepError('cannot open {}: {}'.format(
+                bam, e.strerror)))
+
+    read_outcome_counts.resize(num_bams)
+    file_name_template = join(args.tmp, '{}_{}.rmats')
+    file_paths = [file_name_template.format(args.prep_prefix, i)
+                  for i in range(num_bams)]
+
+    reader = new BamEvidenceReader(genes, supple, options)
+    try:
+        for bam_i in prange(num_bams, schedule='dynamic', chunksize=1,
+                            num_threads=num_concurrent, nogil=True):
+            threads_for_bam = num_threads / num_concurrent
+            if threadid() < num_threads % num_concurrent:
+                threads_for_bam = threads_for_bam + 1
+
+            with gil:
+                if not errors:
+                    try:
+                        prep_bam(reader, bams[bam_i], file_paths[bam_i],
+                                 args.readLength, threads_for_bam,
+                                 read_outcome_counts[bam_i])
+                    except BaseException as e:
+                        errors.append(e)
+    finally:
+        del reader
+
+    if errors:
+        # Otherwise a later run with the same --tmp could find these files
+        for file_path in file_paths:
+            for path in [file_path, file_path + '.tmp']:
+                if exists(path):
+                    remove(path)
+
+        if isinstance(errors[0], PrepError):
+            sys.exit('\n'.join(['ERROR: {}'.format(e) for e in errors]))
+
+        raise errors[0]
+
+    output_read_outcomes(read_outcome_counts, bams, args.tmp, args.prep_prefix)
+    print('The splicing graph and candidate read have been saved into {}'
+          .format(file_name_template.format(args.prep_prefix, '*')))
 
 
 @boundscheck(False)
@@ -3828,6 +3952,36 @@ cdef load_sg(str bams, list dot_rmats_paths,
         sys.exit(1)
 
 
+# A .rmats file has the BAM names, the read length, and then 3 sections for
+# each BAM. A section has a line with the number of genes and a line per gene.
+cdef check_dot_rmats_is_complete(str path, int num_bams):
+    cdef:
+        str line = ''
+        int section_i, gene_i
+
+    with open(path, 'r') as handle:
+        try:
+            handle.readline()
+            int(handle.readline())
+            for section_i in range(3 * num_bams):
+                line = handle.readline()
+                for gene_i in range(int(line)):
+                    line = handle.readline()
+
+            is_complete = line.endswith('\n') and handle.read(1) == ''
+        except ValueError:
+            is_complete = False
+
+    if not is_complete:
+        sys.exit('ERROR: {} is incomplete or corrupt. Please run the prep step'
+                 ' again for: {}'.format(path, _first_line(path)))
+
+
+def _first_line(path):
+    with open(path, 'r') as handle:
+        return handle.readline().strip()
+
+
 @boundscheck(False)
 @wraparound(False)
 cdef dict split_sg_files_by_bam(str bams, str tmp_dir, str out_dir,
@@ -3873,6 +4027,11 @@ cdef dict split_sg_files_by_bam(str bams, str tmp_dir, str out_dir,
                     'WARNING: A .rmats file was found with no bams listed in'
                     ' it. Ignoring that file: {}\n'.format(orig_dot_rmats))
                 continue
+
+            # Files for other BAMs are not used
+            if input_bam_paths.intersection(bams_from_file):
+                check_dot_rmats_is_complete(orig_dot_rmats,
+                                            len(bams_from_file))
 
             read_length_from_file = int(orig_handle.readline().strip())
             if read_length_from_file != read_length:
@@ -3990,14 +4149,18 @@ def run_pipe(args):
     if args.task in prep_tasks:
 
         start = time.time()
-        detect_novel(args.bams, geneGroup, genes, supple,
-                     novel_juncs, exons, multis, args)
-        print 'novel:', time.time() - start
+        if args.legacy_bam_reader:
+            detect_novel(args.bams, geneGroup, genes, supple,
+                         novel_juncs, exons, multis, args)
+            print 'novel:', time.time() - start
 
-        start = time.time()
-        save_job(args.bams, args.tmp, args.prep_prefix, args.readLength,
-                 novel_juncs, exons, multis)
-        print 'save:', time.time() - start
+            start = time.time()
+            save_job(args.bams, args.tmp, args.prep_prefix, args.readLength,
+                     novel_juncs, exons, multis)
+            print 'save:', time.time() - start
+        else:
+            prep_bams(genes, supple, args)
+            print 'novel and save:', time.time() - start
 
     if args.task in post_tasks:
 
