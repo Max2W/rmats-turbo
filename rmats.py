@@ -171,6 +171,9 @@ def get_args():
     parser.add_argument('--individual-counts', action='store_true',
                         help='Output individualCounts.[AS_Event].txt files and add the individual count columns to [AS_Event].MATS.JC.txt',
                         dest='individual_counts')
+    parser.add_argument('--legacy-bam-reader', action='store_true',
+                        help='Process BAM files with the code from rMATS-turbo v4.4.0 instead of the newer multithreaded code. The output is the same, but it is slower and it does not detect missing or damaged BAM files. Only relevant to the prep step',
+                        dest='legacy_bam_reader')
     # The help text for --imbalance ratio is not added to the parser
     # since the parameter is only intended for internal use and it
     # defaults to no filtering.
